@@ -1,0 +1,644 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[margin=2cm,top=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,longtable,multirow,xcolor,tikz,pgfplots,fancyhdr,enumitem,caption}
+\usepackage[most]{tcolorbox}
+\pgfplotsset{compat=1.17}
+\definecolor{azul}{RGB}{31,78,156}
+\definecolor{rojo}{RGB}{192,57,43}
+\definecolor{verde}{RGB}{11,93,30}
+\definecolor{fondo}{RGB}{240,244,251}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{azul}Problema 1 -- Rankine regenerativo con recalentamiento}
+\rhead{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newtcolorbox{paso}[1]{enhanced,breakable,colback=white,colframe=azul,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=9pt,bottom=3pt,
+  title={#1},fonttitle=\bfseries\small,coltitle=white,colbacktitle=azul,attach boxed title to top left={xshift=6pt,yshift=-2mm},boxed title style={arc=1pt,boxrule=0pt},before skip=10pt}
+\newcommand{\resultado}[1]{\par\noindent\colorbox{verde!8}{\color{verde}\textbf{Resultado:}\ $\displaystyle #1$}}
+\newcommand{\pct}{\mbox{\char37}}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.18}
+\abovedisplayskip=4pt \belowdisplayskip=4pt
+\begin{document}
+
+\begin{tcolorbox}[colback=azul,colframe=azul,coltext=white,arc=3pt]
+{\LARGE\bfseries Problema 1}\\[2pt]
+{\large Ciclo Rankine ideal regenerativo con recalentamiento}\\[2pt]
+{\small Un calentador cerrado (1.5 MPa) y uno abierto (500 kPa) \textbullet\ $\dot W_{neto}=250$ MW}
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=fondo,colframe=fondo,arc=2pt]
+\small\textbf{Fuente de propiedades:} base SQLite \texttt{thermodynamic\_tables.sqlite} (repositorio \emph{Tablas.KchaParedes}). Cálculo en Python.\\
+\textbf{Supuestos:} turbinas y bombas isentrópicas; estados 1, 3 y 11 líquido saturado; trampa $h_{12}=h_{11}$; $T_5=T_{11}=T_{sat}(1.5~\text{MPa})$.
+\end{tcolorbox}
+
+\section*{Resumen de resultados}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+\textbf{Magnitud} & \textbf{Valor}\\ \midrule
+Flujo másico a la turbina, $\dot m$ & $\mathbf{193.38~kg/s}$\\
+Vapor al calentador cerrado, $\dot m_7$ \;($y_1=0.0947$) & $\mathbf{18.31~kg/s}$\\
+Vapor al calentador abierto, $\dot m_9$ \;($y_2=0.1416$) & $\mathbf{27.39~kg/s}$\\
+Vapor al condensador, $\dot m_{10}$ & $147.68$ kg/s\\ \midrule
+$w_T$ \,/\, $w_B$ \,/\, $w_{neto}$ & $1300.79$ / $8.03$ / $1292.76$ kJ/kg\\
+$q_{in}$ \,/\, $q_{out}$ & $2931.91$ / $1639.15$ kJ/kg\\
+$\dot Q_{in}$ \,/\, $\dot Q_{out}$ & $566.99$ / $316.99$ MW\\
+$\dot W_T$ \,/\, $\dot W_B$ & $251.55$ / $1.55$ MW\\ \midrule
+\textbf{Eficiencia térmica} $\eta$ & $\mathbf{44.09\,\pct}$\\
+Referencia de Carnot (40.30\,$^\circ$C -- 500\,$^\circ$C) & $59.46\,\pct$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{1. Tabla de propiedades de los estados}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{c c r r r r l l}
+\toprule
+E & $P$ & $T$ ($^\circ$C) & $x$ & $h$ (kJ/kg) & $s$ (kJ/kg$\cdot$K) & Fase & Cómo se halló\\ \midrule
+1 & $7.5~\text{kPa}$ & 40.30 & 0.0000 & 168.74 & 0.5763 & Líquido saturado & $x=0$ a 7.5 kPa \\
+2 & $500~\text{kPa}$ & 40.31 & -- & 169.24 & 0.5763 & Líquido comprimido & $s_2=s_1$ (bomba isentrópica) \\
+3 & $500~\text{kPa}$ & 151.87 & 0.0000 & 640.38 & 1.8610 & Líquido saturado & $x=0$ a 500 kPa \\
+4 & $7.5~\text{MPa}$ & 152.65 & -- & 648.03 & 1.8610 & Líquido comprimido & $s_4=s_3$ (bomba isentrópica) \\
+5 & $7.5~\text{MPa}$ & 198.33 & -- & 847.41 & 2.3057 & Líquido comprimido & $T_5=T_{11}$, tabla $P$--$T$ \\
+6 & $7.5~\text{MPa}$ & 500.00 & -- & 3404.50 & 6.7601 & Vapor sobrecalentado & Tabla $P$--$T$ \\
+7 & $1.5~\text{MPa}$ & 261.84 & -- & 2950.18 & 6.7601 & Vapor sobrecalentado & $s_7=s_6$, búsqueda $P$--$s$ \\
+8 & $1.5~\text{MPa}$ & 450.00 & -- & 3364.20 & 7.4242 & Vapor sobrecalentado & Tabla $P$--$T$ \\
+9 & $500~\text{kPa}$ & 290.41 & -- & 3043.94 & 7.4242 & Vapor sobrecalentado & $s_9=s_8$, búsqueda $P$--$s$ \\
+10 & $7.5~\text{kPa}$ & 40.30 & 0.8925 & 2315.17 & 7.4242 & Mezcla & $s_{10}=s_8$, mezcla \\
+11 & $1.5~\text{MPa}$ & 198.33 & 0.0000 & 844.86 & 2.3150 & Líquido saturado & $x=0$ a 1.5 MPa \\
+12 & $500~\text{kPa}$ & 151.87 & 0.0970 & 844.86 & 2.3422 & Mezcla & $h_{12}=h_{11}$ (trampa) \\
+\bottomrule
+\end{longtable}}
+
+\subsection*{Justificación estado por estado}
+
+\begin{paso}{Estado 1 -- Salida del condensador}
+\textbf{Planteamiento:}\hfill$\displaystyle P_1=7.5~\text{kPa},\quad x_1=0$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_1=h_f,\quad s_1=s_f,\quad v_1=1/\rho_f$\hfill\null\par\smallskip
+\resultado{h_1=168.74~\text{kJ/kg},\ s_1=0.5763~\text{kJ/kg·K},\ v_1=0.0010080~\text{m}^3/\text{kg}}
+\end{paso}
+
+\begin{paso}{Estado 2 -- Bomba 1}
+\textbf{Planteamiento:}\hfill$\displaystyle h_2=h_1+v_1\,(P_2-P_1),\qquad s_2=s_1$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_2=168.74+0.0010080\,(500-7.5)$\hfill\null\par\smallskip
+\resultado{h_2=169.24~\text{kJ/kg},\quad T_2=40.31~^\circ\text{C}}
+\end{paso}
+
+\begin{paso}{Estado 3 -- Salida del calentador abierto}
+\textbf{Planteamiento:}\hfill$\displaystyle P_3=500~\text{kPa},\quad x_3=0$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_3=h_f,\quad s_3=s_f,\quad v_3=1/\rho_f$\hfill\null\par\smallskip
+\resultado{h_3=640.38~\text{kJ/kg},\ T_3=151.87~^\circ\text{C},\ v_3=0.0010925~\text{m}^3/\text{kg}}
+\end{paso}
+
+\begin{paso}{Estado 4 -- Bomba 2}
+\textbf{Planteamiento:}\hfill$\displaystyle h_4=h_3+v_3\,(P_4-P_3),\qquad s_4=s_3$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_4=640.38+0.0010925\,(7500-500)$\hfill\null\par\smallskip
+\resultado{h_4=648.03~\text{kJ/kg},\quad T_4=152.65~^\circ\text{C}}
+\end{paso}
+
+\begin{paso}{Estado 5 -- Salida del calentador cerrado}
+\textbf{Planteamiento:}\hfill$\displaystyle P_5=7.5~\text{MPa},\quad T_5=T_{11}=T_{sat}(1.5~\text{MPa})$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{interpolación bilineal en }T=198.33~^\circ\text{C entre 74 y 76 bar}$\hfill\null\par\smallskip
+\resultado{h_5=847.41~\text{kJ/kg},\quad s_5=2.3057~\text{kJ/kg·K}}
+\end{paso}
+
+\begin{paso}{Estado 6 -- Entrada a la turbina AP}
+\textbf{Planteamiento:}\hfill$\displaystyle P_6=7.5~\text{MPa},\quad T_6=500~^\circ\text{C}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{interpolación en }P\text{ entre 74 y 76 bar}$\hfill\null\par\smallskip
+\resultado{h_6=3404.50~\text{kJ/kg},\quad s_6=6.7601~\text{kJ/kg·K}}
+\end{paso}
+
+\begin{paso}{Estado 7 -- Primera extracción}
+\textbf{Planteamiento:}\hfill$\displaystyle s_7=s_6=6.7601\ >\ s_g(1.5~\text{MPa})=6.4438\ \Rightarrow\ \text{vapor sobrecalentado}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{interpolación } h(s)\text{ y } T(s)\text{ a 1.5 MPa}$\hfill\null\par\smallskip
+\resultado{h_7=2950.18~\text{kJ/kg},\quad T_7=261.84~^\circ\text{C}}
+\end{paso}
+
+\begin{paso}{Estado 8 -- Salida del recalentador}
+\textbf{Planteamiento:}\hfill$\displaystyle P_8=1.5~\text{MPa},\quad T_8=450~^\circ\text{C}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{lectura directa de la tabla}$\hfill\null\par\smallskip
+\resultado{h_8=3364.20~\text{kJ/kg},\quad s_8=7.4242~\text{kJ/kg·K}}
+\end{paso}
+
+\begin{paso}{Estado 9 -- Segunda extracción}
+\textbf{Planteamiento:}\hfill$\displaystyle s_9=s_8\ >\ s_g(500~\text{kPa})\ \Rightarrow\ \text{vapor sobrecalentado}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{interpolación } h(s)\text{ y } T(s)\text{ a 500 kPa}$\hfill\null\par\smallskip
+\resultado{h_9=3043.94~\text{kJ/kg},\quad T_9=290.41~^\circ\text{C}}
+\end{paso}
+
+\begin{paso}{Estado 10 -- Salida de la turbina BP}
+\textbf{Planteamiento:}\hfill$\displaystyle x_{10}=\frac{s_{10}-s_f}{s_{fg}},\qquad h_{10}=h_f+x_{10}\,h_{fg}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle x_{10}=\frac{7.4242-0.57625}{7.6732}=0.8925,\qquad h_{10}=168.74+0.8925\,(2405.1)$\hfill\null\par\smallskip
+\resultado{x_{10}=0.8925,\quad h_{10}=2315.17~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Estado 11 -- Dren del calentador cerrado}
+\textbf{Planteamiento:}\hfill$\displaystyle P_{11}=1.5~\text{MPa},\quad x_{11}=0$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_{11}=h_f,\quad s_{11}=s_f$\hfill\null\par\smallskip
+\resultado{h_{11}=844.86~\text{kJ/kg},\quad T_{11}=198.33~^\circ\text{C}}
+\end{paso}
+
+\begin{paso}{Estado 12 -- Trampa de vapor}
+\textbf{Planteamiento:}\hfill$\displaystyle h_{12}=h_{11},\qquad x_{12}=\frac{h_{12}-h_f}{h_{fg}}\Big|_{500~\text{kPa}}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle x_{12}=\frac{844.86-640.38}{h_{fg}(500~\text{kPa})}$\hfill\null\par\smallskip
+\resultado{h_{12}=844.86~\text{kJ/kg},\quad x_{12}=0.0970}
+\end{paso}
+
+\subsection*{Interpolaciones lineales}
+\[
+y = y_1 + \frac{x-x_1}{x_2-x_1}\,(y_2-y_1)
+\qquad\text{con }A(x_1,y_1),\ B(x_2,y_2),\ P(x,y)
+\]
+Ejemplo (estado 7):
+\[
+h_7 = 2945.9+\frac{6.7601-6.7521}{6.7738-6.7521}\,(2957.5-2945.9) = \mathbf{2950.18~kJ/kg}
+\]
+{\footnotesize
+\begin{longtable}{c c p{4.3cm} c c c}
+\toprule
+E & Prop. & Condición & $A(x_1,y_1)$ & $B(x_2,y_2)$ & $P(x,y)$\\ \midrule
+2 & $h(s)$ & P=5 bar & $(0.57209,\ 167.94)$ & $(0.63832,\ 188.84)$ & $\mathbf{(0.57625,\ 169.253)}$ \\
+2 & $T(s)$ & P=5 bar & $(0.57209,\ 40)$ & $(0.63832,\ 45)$ & $\mathbf{(0.57625,\ 40.3141)}$ \\
+4 & $h(s)$ & P=74 bar & $(1.83444,\ 636.62)$ & $(1.8849,\ 658.1)$ & $\mathbf{(1.86104,\ 647.943)}$ \\
+4 & $T(s)$ & P=74 bar & $(1.83444,\ 150)$ & $(1.8849,\ 155)$ & $\mathbf{(1.86104,\ 152.636)}$ \\
+4 & $h(s)$ & P=76 bar & $(1.83422,\ 636.74)$ & $(1.88468,\ 658.22)$ & $\mathbf{(1.86104,\ 648.157)}$ \\
+4 & $T(s)$ & P=76 bar & $(1.83422,\ 150)$ & $(1.88468,\ 155)$ & $\mathbf{(1.86104,\ 152.658)}$ \\
+4 & $T(P)$ & tras evaluar s=1.8610 en ambas presiones & $(74,\ 152.636)$ & $(76,\ 152.658)$ & $\mathbf{(75,\ 152.647)}$ \\
+5 & $h(T)$ & P=74 bar & $(195,\ 832.58)$ & $(200,\ 854.8)$ & $\mathbf{(198.327,\ 847.365)}$ \\
+5 & $s(T)$ & P=74 bar & $(195,\ 2.2744)$ & $(200,\ 2.32162)$ & $\mathbf{(198.327,\ 2.30582)}$ \\
+5 & $h(T)$ & P=76 bar & $(195,\ 832.67)$ & $(200,\ 854.88)$ & $\mathbf{(198.327,\ 847.449)}$ \\
+5 & $s(T)$ & P=76 bar & $(195,\ 2.2741)$ & $(200,\ 2.32131)$ & $\mathbf{(198.327,\ 2.30551)}$ \\
+5 & $h(P)$ & tras evaluar T=198.327 $^\circ$C en ambas presiones & $(74,\ 847.365)$ & $(76,\ 847.449)$ & $\mathbf{(75,\ 847.407)}$ \\
+5 & $s(P)$ & tras evaluar T=198.327 $^\circ$C en ambas presiones & $(74,\ 2.30582)$ & $(76,\ 2.30551)$ & $\mathbf{(75,\ 2.30567)}$ \\
+6 & $h(P)$ & tras evaluar T=500 $^\circ$C en ambas presiones & $(74,\ 3405.7)$ & $(76,\ 3403.3)$ & $\mathbf{(75,\ 3404.5)}$ \\
+6 & $s(P)$ & tras evaluar T=500 $^\circ$C en ambas presiones & $(74,\ 6.7674)$ & $(76,\ 6.7528)$ & $\mathbf{(75,\ 6.7601)}$ \\
+7 & $h(s)$ & P=15 bar & $(6.7521,\ 2945.9)$ & $(6.7738,\ 2957.5)$ & $\mathbf{(6.7601,\ 2950.18)}$ \\
+7 & $T(s)$ & P=15 bar & $(6.7521,\ 260)$ & $(6.7738,\ 265)$ & $\mathbf{(6.7601,\ 261.843)}$ \\
+9 & $h(s)$ & P=5 bar & $(7.4227,\ 3043.1)$ & $(7.441,\ 3053.4)$ & $\mathbf{(7.4242,\ 3043.94)}$ \\
+9 & $T(s)$ & P=5 bar & $(7.4227,\ 290)$ & $(7.441,\ 295)$ & $\mathbf{(7.4242,\ 290.41)}$ \\
+\bottomrule
+\end{longtable}}
+
+\subsubsection*{Gráficos de interpolación $X$--$Y$}
+{\small\color{gray} Esquemas representativos, no a escala.}\par\medskip
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (0.601,0)--(0.601,0.547)--(0,0.547);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (0.601,0.547) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {0.57209};
+\node[below] at (3.6,0) {0.63832};
+\node[below,rojo] at (0.601,-0.3) {\textbf{0.57625}};
+\node[left,rojo] at (0,0.547) {\textbf{169.253}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 2: $h(s)$, P=5 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (0.601,0)--(0.601,0.547)--(0,0.547);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (0.601,0.547) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {0.57209};
+\node[below] at (3.6,0) {0.63832};
+\node[below,rojo] at (0.601,-0.3) {\textbf{0.57625}};
+\node[left,rojo] at (0,0.547) {\textbf{40.3141}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 2: $T(s)$, P=5 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.087,0)--(2.087,1.267)--(0,1.267);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.087,1.267) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {1.83444};
+\node[below] at (3.6,0) {1.8849};
+\node[below,rojo] at (2.087,-0.3) {\textbf{1.86104}};
+\node[left,rojo] at (0,1.267) {\textbf{647.943}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 4: $h(s)$, P=74 bar}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.087,0)--(2.087,1.267)--(0,1.267);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.087,1.267) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {1.83444};
+\node[below] at (3.6,0) {1.8849};
+\node[below,rojo] at (2.087,-0.3) {\textbf{1.86104}};
+\node[left,rojo] at (0,1.267) {\textbf{152.636}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 4: $T(s)$, P=74 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.101,0)--(2.101,1.274)--(0,1.274);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.101,1.274) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {1.83422};
+\node[below] at (3.6,0) {1.88468};
+\node[below,rojo] at (2.101,-0.3) {\textbf{1.86104}};
+\node[left,rojo] at (0,1.274) {\textbf{648.157}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 4: $h(s)$, P=76 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.101,0)--(2.101,1.274)--(0,1.274);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.101,1.274) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {1.83422};
+\node[below] at (3.6,0) {1.88468};
+\node[below,rojo] at (2.101,-0.3) {\textbf{1.86104}};
+\node[left,rojo] at (0,1.274) {\textbf{152.658}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 4: $T(s)$, P=76 bar}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$P$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.000,0)--(2.000,1.225)--(0,1.225);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.000,1.225) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {74};
+\node[below] at (3.6,0) {76};
+\node[below,rojo] at (2.000,-0.3) {\textbf{75}};
+\node[left,rojo] at (0,1.225) {\textbf{152.647}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 4: $T(P)$, tras evaluar s=1.8610 en ambas presiones}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$T$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.529,0)--(2.529,1.481)--(0,1.481);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.529,1.481) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {195};
+\node[below] at (3.6,0) {200};
+\node[below,rojo] at (2.529,-0.3) {\textbf{198.327}};
+\node[left,rojo] at (0,1.481) {\textbf{847.365}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $h(T)$, P=74 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$T$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$s$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.529,0)--(2.529,1.481)--(0,1.481);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.529,1.481) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {195};
+\node[below] at (3.6,0) {200};
+\node[below,rojo] at (2.529,-0.3) {\textbf{198.327}};
+\node[left,rojo] at (0,1.481) {\textbf{2.30582}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $s(T)$, P=74 bar}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$T$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.529,0)--(2.529,1.481)--(0,1.481);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.529,1.481) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {195};
+\node[below] at (3.6,0) {200};
+\node[below,rojo] at (2.529,-0.3) {\textbf{198.327}};
+\node[left,rojo] at (0,1.481) {\textbf{847.449}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $h(T)$, P=76 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$T$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$s$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.529,0)--(2.529,1.481)--(0,1.481);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.529,1.481) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {195};
+\node[below] at (3.6,0) {200};
+\node[below,rojo] at (2.529,-0.3) {\textbf{198.327}};
+\node[left,rojo] at (0,1.481) {\textbf{2.30551}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $s(T)$, P=76 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$P$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (2.000,0)--(2.000,1.225)--(0,1.225);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (2.000,1.225) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {74};
+\node[below] at (3.6,0) {76};
+\node[below,rojo] at (2.000,-0.3) {\textbf{75}};
+\node[left,rojo] at (0,1.225) {\textbf{847.407}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $h(P)$, tras evaluar T=198.327 $^\circ$C en ambas presiones}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$P$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$s$};
+\draw[azul,thick] (0.4,2.0)--(3.6,0.45);
+\draw[dashed,gray] (2.000,0)--(2.000,1.225)--(0,1.225);
+\fill[azul] (0.4,2.0) circle (1.6pt) node[above right,black]{A};
+\fill[azul] (3.6,0.45) circle (1.6pt) node[above right,black]{B};
+\fill[rojo] (2.000,1.225) circle (2pt) node[above right,rojo]{P};
+\node[below] at (0.4,0) {74};
+\node[below] at (3.6,0) {76};
+\node[below,rojo] at (2.000,-0.3) {\textbf{75}};
+\node[left,rojo] at (0,1.225) {\textbf{2.30567}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 5: $s(P)$, tras evaluar T=198.327 $^\circ$C en ambas presiones}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$P$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,2.0)--(3.6,0.45);
+\draw[dashed,gray] (2.000,0)--(2.000,1.225)--(0,1.225);
+\fill[azul] (0.4,2.0) circle (1.6pt) node[above right,black]{A};
+\fill[azul] (3.6,0.45) circle (1.6pt) node[above right,black]{B};
+\fill[rojo] (2.000,1.225) circle (2pt) node[above right,rojo]{P};
+\node[below] at (0.4,0) {74};
+\node[below] at (3.6,0) {76};
+\node[below,rojo] at (2.000,-0.3) {\textbf{75}};
+\node[left,rojo] at (0,1.225) {\textbf{3404.5}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 6: $h(P)$, tras evaluar T=500 $^\circ$C en ambas presiones}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$P$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$s$};
+\draw[azul,thick] (0.4,2.0)--(3.6,0.45);
+\draw[dashed,gray] (2.000,0)--(2.000,1.225)--(0,1.225);
+\fill[azul] (0.4,2.0) circle (1.6pt) node[above right,black]{A};
+\fill[azul] (3.6,0.45) circle (1.6pt) node[above right,black]{B};
+\fill[rojo] (2.000,1.225) circle (2pt) node[above right,rojo]{P};
+\node[below] at (0.4,0) {74};
+\node[below] at (3.6,0) {76};
+\node[below,rojo] at (2.000,-0.3) {\textbf{75}};
+\node[left,rojo] at (0,1.225) {\textbf{6.7601}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 6: $s(P)$, tras evaluar T=500 $^\circ$C en ambas presiones}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (1.580,0)--(1.580,1.021)--(0,1.021);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (1.580,1.021) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {6.7521};
+\node[below] at (3.6,0) {6.7738};
+\node[below,rojo] at (1.580,-0.3) {\textbf{6.7601}};
+\node[left,rojo] at (0,1.021) {\textbf{2950.18}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 7: $h(s)$, P=15 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (1.580,0)--(1.580,1.021)--(0,1.021);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (1.580,1.021) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {6.7521};
+\node[below] at (3.6,0) {6.7738};
+\node[below,rojo] at (1.580,-0.3) {\textbf{6.7601}};
+\node[left,rojo] at (0,1.021) {\textbf{261.843}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 7: $T(s)$, P=15 bar}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$h$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (0.662,0)--(0.662,0.577)--(0,0.577);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (0.662,0.577) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {7.4227};
+\node[below] at (3.6,0) {7.441};
+\node[below,rojo] at (0.662,-0.3) {\textbf{7.4242}};
+\node[left,rojo] at (0,0.577) {\textbf{3043.94}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 9: $h(s)$, P=5 bar}
+\end{minipage}
+
+\vspace{8pt}
+
+\begin{minipage}[t]{0.32\textwidth}\centering
+\begin{tikzpicture}[scale=0.92,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(4.1,0) node[right]{$s$};
+\draw[-latex,thick] (0,0)--(0,2.5) node[above]{$T$};
+\draw[azul,thick] (0.4,0.45)--(3.6,2.0);
+\draw[dashed,gray] (0.662,0)--(0.662,0.577)--(0,0.577);
+\fill[azul] (0.4,0.45) circle (1.6pt) node[above left,black]{A};
+\fill[azul] (3.6,2.0) circle (1.6pt) node[above left,black]{B};
+\fill[rojo] (0.662,0.577) circle (2pt) node[below right,rojo]{P};
+\node[below] at (0.4,0) {7.4227};
+\node[below] at (3.6,0) {7.441};
+\node[below,rojo] at (0.662,-0.3) {\textbf{7.4242}};
+\node[left,rojo] at (0,0.577) {\textbf{290.41}};
+\end{tikzpicture}\\[-1pt]
+{\scriptsize Estado 9: $T(s)$, P=5 bar}
+\end{minipage}
+
+\newpage
+\section*{2. Diagrama $T$--$s$}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth,height=0.72\textwidth,xmin=0,xmax=9,ymin=0,ymax=560,
+  xlabel={$s$ [kJ/(kg$\cdot$K)]},ylabel={$T$ [$^\circ$C]},grid=major,grid style={gray!20},
+  legend style={at={(0.02,0.98)},anchor=north west,font=\footnotesize}]
+\addplot[gray,thick,smooth] coordinates {(0.0000,0.010) (0.0288,1.880) (0.0575,3.761) (0.0830,5.444) (0.1058,6.970) (0.1459,9.655) (0.1797,11.970) (0.2097,14.000) (0.2361,15.840) (0.2603,17.497) (0.2962,20.000) (0.3246,22.000) (0.3541,24.083) (0.3902,26.677) (0.4220,28.966) (0.4504,31.018) (0.4759,32.881) (0.4992,34.589) (0.5207,36.167) (0.5455,38.000) (0.5723,40.000) (0.5925,41.518) (0.6078,42.673) (0.6254,44.000) (0.6493,45.817) (0.6738,47.695) (0.6964,49.431) (0.7172,51.047) (0.7367,52.560) (0.7552,54.000) (0.7807,56.000) (0.8036,57.813) (0.8182,58.969) (0.8321,60.073) (0.8811,64.000) (0.9059,66.000) (0.9441,69.114) (0.9793,72.000) (1.0035,74.000) (1.0275,76.000) (1.0603,78.736) (1.0912,81.339) (1.1194,83.732) (1.1454,85.949) (1.1693,88.000) (1.1920,89.956) (1.2131,91.783) (1.2330,93.511) (1.2518,95.151) (1.2696,96.713) (1.2866,98.205) (1.3069,100.000) (1.3330,102.319) (1.3609,104.811) (1.3869,107.137) (1.4111,109.320) (1.4338,111.378) (1.4625,114.000) (1.4946,116.941) (1.5170,119.000) (1.5471,121.790) (1.5708,124.000) (1.5933,126.103) (1.6213,128.740) (1.6452,131.000) (1.6663,133.000) (1.6873,135.000) (1.7082,137.000) (1.7290,139.000) (1.7497,141.000) (1.7704,143.000) (1.7952,145.410) (1.8217,148.000) (1.8455,150.335) (1.8725,153.000) (1.8927,155.000) (1.9183,157.542) (1.9429,160.000) (1.9629,162.000) (1.9828,164.000) (2.0038,166.123) (2.0256,168.328) (2.0464,170.444) (2.0664,172.477) (2.0855,174.436) (2.1040,176.325) (2.1217,178.150) (2.1397,180.000) (2.1686,183.000) (2.1975,186.000) (2.2167,188.000) (2.2454,191.000) (2.2681,193.386) (2.2929,196.000) (2.3150,198.327) (2.3402,201.000) (2.3590,203.000) (2.3850,205.764) (2.4059,208.000) (2.4246,210.000) (2.4471,212.417) (2.4702,214.897) (2.4897,217.000) (2.5083,219.000) (2.5268,221.000) (2.5452,223.000) (2.5641,225.045) (2.5831,227.109) (2.6016,229.114) (2.6195,231.064) (2.6372,233.000) (2.6622,235.717) (2.6831,238.000) (2.7099,240.935) (2.7288,243.000) (2.7544,245.810) (2.7744,248.000) (2.7962,250.392) (2.8200,253.000) (2.8382,255.000) (2.8608,257.474) (2.8838,260.000) (2.9021,262.000) (2.9203,264.000) (2.9426,266.440) (2.9645,268.831) (2.9843,271.000) (3.0026,273.000) (3.0210,275.000) (3.0393,277.000) (3.0577,279.000) (3.0761,281.000) (3.0946,283.000) (3.1131,285.000) (3.1316,287.000) (3.1502,289.000) (3.1688,291.000) (3.1875,293.000) (3.2062,295.000) (3.2229,296.771) (3.2389,298.468) (3.2547,300.134) (3.2723,302.000) (3.2914,304.000) (3.3081,305.740) (3.3229,307.282) (3.3394,309.000) (3.3588,311.000) (3.3734,312.489) (3.3881,314.000) (3.4078,316.000) (3.4220,317.427) (3.4376,319.000) (3.4558,320.805) (3.4691,322.123) (3.4880,324.000) (3.5019,325.344) (3.5188,327.000) (3.5341,328.462) (3.5501,330.000) (3.5659,331.485) (3.5819,333.000) (3.5972,334.417) (3.6144,336.000) (3.6283,337.264) (3.6468,338.934) (3.6592,340.032) (3.6776,341.657) (3.6930,343.000) (3.7083,344.306) (3.7267,345.862) (3.7404,347.000) (3.7575,348.402) (3.7761,349.896) (3.7901,351.000) (3.8073,352.335) (3.8262,353.770) (3.8429,355.000) (3.8583,356.116) (3.8779,357.496) (3.8979,358.857) (3.9153,360.000) (3.9321,361.083) (3.9534,362.393) (3.9754,363.686) (3.9984,364.960) (4.0142,365.800) (4.0307,366.632) (4.0493,367.500) (4.0717,368.500) (4.0951,369.482) (4.1109,370.080) (4.1280,370.674) (4.1466,371.263) (4.1675,371.848) (4.1918,372.428) (4.2258,373.000) (4.2640,373.500) (4.4090,373.976) (4.4090,373.976) (4.4090,373.976) (4.4090,373.976) (4.5977,373.500) (4.6536,373.000) (4.6922,372.428) (4.7270,371.848) (4.7563,371.263) (4.7821,370.674) (4.8055,370.080) (4.8269,369.482) (4.8597,368.500) (4.8888,367.500) (4.9114,366.632) (4.9323,365.800) (4.9524,364.960) (4.9809,363.686) (5.0079,362.393) (5.0337,361.083) (5.0542,360.000) (5.0744,358.857) (5.0977,357.496) (5.1203,356.116) (5.1379,355.000) (5.1566,353.770) (5.1777,352.335) (5.1967,351.000) (5.2119,349.896) (5.2319,348.402) (5.2502,347.000) (5.2647,345.862) (5.2839,344.306) (5.2996,343.000) (5.3155,341.657) (5.3342,340.032) (5.3466,338.934) (5.3651,337.264) (5.3787,336.000) (5.3956,334.417) (5.4103,333.000) (5.4259,331.485) (5.4407,330.000) (5.4560,328.462) (5.4702,327.000) (5.4861,325.344) (5.4987,324.000) (5.5163,322.123) (5.5284,320.805) (5.5446,319.000) (5.5587,317.427) (5.5712,316.000) (5.5886,314.000) (5.6016,312.489) (5.6142,311.000) (5.6310,309.000) (5.6453,307.282) (5.6580,305.740) (5.6721,304.000) (5.6882,302.000) (5.7032,300.134) (5.7164,298.468) (5.7297,296.771) (5.7434,295.000) (5.7589,293.000) (5.7742,291.000) (5.7894,289.000) (5.8045,287.000) (5.8195,285.000) (5.8344,283.000) (5.8492,281.000) (5.8639,279.000) (5.8786,277.000) (5.8931,275.000) (5.9077,273.000) (5.9221,271.000) (5.9378,268.831) (5.9549,266.440) (5.9724,264.000) (5.9866,262.000) (6.0009,260.000) (6.0188,257.474) (6.0363,255.000) (6.0505,253.000) (6.0689,250.392) (6.0858,248.000) (6.1013,245.810) (6.1211,243.000) (6.1357,240.935) (6.1564,238.000) (6.1726,235.717) (6.1918,233.000) (6.2056,231.064) (6.2195,229.114) (6.2337,227.109) (6.2485,225.045) (6.2631,223.000) (6.2775,221.000) (6.2919,219.000) (6.3063,217.000) (6.3215,214.897) (6.3396,212.417) (6.3572,210.000) (6.3719,208.000) (6.3884,205.764) (6.4089,203.000) (6.4238,201.000) (6.4438,198.327) (6.4613,196.000) (6.4812,193.386) (6.4994,191.000) (6.5226,188.000) (6.5381,186.000) (6.5616,183.000) (6.5853,180.000) (6.6000,178.150) (6.6147,176.325) (6.6299,174.436) (6.6459,172.477) (6.6625,170.444) (6.6800,168.328) (6.6984,166.123) (6.7162,164.000) (6.7333,162.000) (6.7503,160.000) (6.7715,157.542) (6.7937,155.000) (6.8113,153.000) (6.8351,150.335) (6.8562,148.000) (6.8798,145.410) (6.9021,143.000) (6.9208,141.000) (6.9397,139.000) (6.9587,137.000) (6.9780,135.000) (6.9975,133.000) (7.0172,131.000) (7.0398,128.740) (7.0664,126.103) (7.0880,124.000) (7.1109,121.790) (7.1403,119.000) (7.1623,116.941) (7.1942,114.000) (7.2232,111.378) (7.2462,109.320) (7.2710,107.137) (7.2978,104.811) (7.3269,102.319) (7.3545,100.000) (7.3761,98.205) (7.3943,96.713) (7.4135,95.151) (7.4339,93.511) (7.4557,91.783) (7.4789,89.956) (7.5042,88.000) (7.5310,85.949) (7.5605,83.732) (7.5928,81.339) (7.6287,78.736) (7.6670,76.000) (7.6956,74.000) (7.7246,72.000) (7.7672,69.114) (7.8142,66.000) (7.8450,64.000) (7.9068,60.073) (7.9246,58.969) (7.9433,57.813) (7.9730,56.000) (8.0063,54.000) (8.0306,52.560) (8.0565,51.047) (8.0844,49.431) (8.1148,47.695) (8.1482,45.817) (8.1810,44.000) (8.2053,42.673) (8.2267,41.518) (8.2550,40.000) (8.2930,38.000) (8.3283,36.167) (8.3592,34.589) (8.3930,32.881) (8.4305,31.018) (8.4725,28.966) (8.5203,26.677) (8.5755,24.083) (8.6208,22.000) (8.6651,20.000) (8.7216,17.497) (8.7597,15.840) (8.8027,14.000) (8.8509,11.970) (8.9071,9.655) (8.9737,6.970) (9.0122,5.444) (9.0554,3.761) (9.1045,1.880) (9.1541,0.010)};
+\addlegendentry{Domo de saturación}
+\addplot[azul,very thick] coordinates {(0.5763,40.299) (0.5763,40.314) (1.8610,151.866) (1.8610,152.647) (2.3057,198.327) (3.1648,290.570) (5.7775,290.570) (6.7601,500.000) (6.7601,261.843) (7.4242,450.000) (7.4242,290.410) (7.4242,40.299) (0.5763,40.299)};
+\addlegendentry{Ciclo}
+\addplot[rojo,dashed,thick] coordinates {(6.7601,261.843) (2.3150,198.327)};
+\addlegendentry{Extracciones}
+\addplot[rojo,dashed,thick,forget plot] coordinates {(7.4242,290.410) (1.8610,151.866)};
+\addplot[rojo,dotted,thick,forget plot] coordinates {(2.3150,198.327) (2.3422,151.866)};
+\node[circle,fill=azul,inner sep=1.4pt,label={below left:\textbf{1}}] at (axis cs:0.5763,40.299) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={below right:\textbf{2}}] at (axis cs:0.5763,40.314) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={left:\textbf{3}}] at (axis cs:1.8610,151.866) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={below right:\textbf{4}}] at (axis cs:1.8610,152.647) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={left:\textbf{5}}] at (axis cs:2.3057,198.327) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={above right:\textbf{6}}] at (axis cs:6.7601,500.000) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={below right:\textbf{7}}] at (axis cs:6.7601,261.843) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={above right:\textbf{8}}] at (axis cs:7.4242,450.000) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={right:\textbf{9}}] at (axis cs:7.4242,290.410) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={below right:\textbf{10}}] at (axis cs:7.4242,40.299) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={above right:\textbf{11}}] at (axis cs:2.3150,198.327) {};
+\node[circle,fill=azul,inner sep=1.4pt,label={below right:\textbf{12}}] at (axis cs:2.3422,151.866) {};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+{\small\color{gray} Esquema no a escala exacta. Domo y estados desde la base. Los pares 1--2 y 3--4 casi se superponen porque la bomba eleva la temperatura menos de 1\,$^\circ$C.}
+
+\begin{center}
+\begin{tabular}{c c r r}
+\toprule
+E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
+1 & $7.5~\text{kPa}$ & 40.30 & 0.5763 \\
+2 & $500~\text{kPa}$ & 40.31 & 0.5763 \\
+3 & $500~\text{kPa}$ & 151.87 & 1.8610 \\
+4 & $7.5~\text{MPa}$ & 152.65 & 1.8610 \\
+5 & $7.5~\text{MPa}$ & 198.33 & 2.3057 \\
+6 & $7.5~\text{MPa}$ & 500.00 & 6.7601 \\
+7 & $1.5~\text{MPa}$ & 261.84 & 6.7601 \\
+8 & $1.5~\text{MPa}$ & 450.00 & 7.4242 \\
+9 & $500~\text{kPa}$ & 290.41 & 7.4242 \\
+10 & $7.5~\text{kPa}$ & 40.30 & 7.4242 \\
+11 & $1.5~\text{MPa}$ & 198.33 & 2.3150 \\
+12 & $500~\text{kPa}$ & 151.87 & 2.3422 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\section*{3. Flujo másico de vapor a la turbina}
+
+\begin{paso}{Balance del calentador cerrado}
+\textbf{Planteamiento:}\hfill$\displaystyle y_1\,(h_7-h_{11}) = h_5-h_4 \quad\Rightarrow\quad y_1=\frac{h_5-h_4}{h_7-h_{11}}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle y_1=\frac{847.41-648.03}{2950.18-844.86}$\hfill\null\par\smallskip
+\resultado{y_1=0.09470}
+\end{paso}
+
+\begin{paso}{Balance del calentador abierto}
+\textbf{Planteamiento:}\hfill$\displaystyle y_2h_9+y_1h_{12}+(1-y_1-y_2)h_2=h_3\ \Rightarrow\ y_2=\frac{h_3-h_2-y_1(h_{12}-h_2)}{h_9-h_2}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle y_2=\frac{640.38-169.24-0.09470\,(844.86-169.24)}{3043.94-169.24}$\hfill\null\par\smallskip
+\resultado{y_2=0.14164,\qquad 1-y_1-y_2=0.76366}
+\end{paso}
+
+\begin{paso}{Trabajo de turbina}
+\textbf{Planteamiento:}\hfill$\displaystyle w_T=(h_6-h_7)+(1-y_1)(h_8-h_9)+(1-y_1-y_2)(h_9-h_{10})$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle w_T=(3404.50-2950.18)+0.90530\,(3364.20-3043.94)+0.76366\,(3043.94-2315.17)$\hfill\null\par\smallskip
+\resultado{w_T=1300.79~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Trabajo de bombas}
+\textbf{Planteamiento:}\hfill$\displaystyle w_B=(1-y_1-y_2)(h_2-h_1)+(h_4-h_3)$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle w_B=0.76366\,(169.24-168.74)+(648.03-640.38)$\hfill\null\par\smallskip
+\resultado{w_B=8.03~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Trabajo neto}
+\textbf{Planteamiento:}\hfill$\displaystyle w_{neto}=w_T-w_B$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle w_{neto}=1300.79-8.03$\hfill\null\par\smallskip
+\resultado{w_{neto}=1292.76~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Flujo másico}
+\textbf{Planteamiento:}\hfill$\displaystyle \dot m=\frac{\dot W_{neto}}{w_{neto}}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \dot m=\frac{250\,000~\text{kW}}{1292.76~\text{kJ/kg}}$\hfill\null\par\smallskip
+\resultado{\dot m=193.38~\text{kg/s}}
+\end{paso}
+
+\section*{4. Flujo de vapor a cada calentador}
+
+\begin{paso}{Calentador cerrado}
+\textbf{Planteamiento:}\hfill$\displaystyle \dot m_7=y_1\,\dot m$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \dot m_7=0.09470\,(193.38)$\hfill\null\par\smallskip
+\resultado{\dot m_7=18.31~\text{kg/s}}
+\end{paso}
+
+\begin{paso}{Calentador abierto}
+\textbf{Planteamiento:}\hfill$\displaystyle \dot m_9=y_2\,\dot m$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \dot m_9=0.14164\,(193.38)$\hfill\null\par\smallskip
+\resultado{\dot m_9=27.39~\text{kg/s}}
+\end{paso}
+
+\section*{5. Eficiencia térmica}
+
+\begin{paso}{Calor suministrado}
+\textbf{Planteamiento:}\hfill$\displaystyle q_{in}=(h_6-h_5)+(1-y_1)(h_8-h_7)$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle q_{in}=(3404.50-847.41)+0.90530\,(3364.20-2950.18)$\hfill\null\par\smallskip
+\resultado{q_{in}=2931.91~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Calor rechazado}
+\textbf{Planteamiento:}\hfill$\displaystyle q_{out}=(1-y_1-y_2)(h_{10}-h_1)$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle q_{out}=0.76366\,(2315.17-168.74)$\hfill\null\par\smallskip
+\resultado{q_{out}=1639.15~\text{kJ/kg}}
+\end{paso}
+
+\begin{paso}{Eficiencia térmica}
+\textbf{Planteamiento:}\hfill$\displaystyle \eta=\frac{w_{neto}}{q_{in}}\qquad\Big(\text{comprobación: }\eta=1-\frac{q_{out}}{q_{in}}\Big)$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \eta=\frac{1292.76}{2931.91},\qquad 1-\frac{1639.15}{2931.91}$\hfill\null\par\smallskip
+\resultado{\eta=44.09\,\pct}
+\end{paso}
+
+\begin{paso}{Referencia de Carnot}
+\textbf{Planteamiento:}\hfill$\displaystyle \eta_C=1-\frac{T_L}{T_H}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \eta_C=1-\frac{40.30+273.15}{500+273.15}$\hfill\null\par\smallskip
+\resultado{\eta_C=59.46\,\pct}
+\end{paso}
+
+\end{document}
