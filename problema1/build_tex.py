@@ -55,28 +55,40 @@ for st, evs in sorted(d["interpolations"].items(), key=lambda kv: int(kv[0])):
             f"$({e['x2']:.6g},\\ {e['y2']:.6g})$ & $\\mathbf{{({e['x']:.6g},\\ {e['result']:.6g})}}$ \\\\")
         t = (e["x"] - e["x1"]) / (e["x2"] - e["x1"])
         rising = e["y2"] >= e["y1"]
-        ya, yb = (0.45, 2.0) if rising else (2.0, 0.45)
-        xp, yp = 0.4 + t * 3.2, ya + t * (yb - ya)
+        X1, X2 = 0.5, 5.0
+        ya, yb = (0.5, 2.8) if rising else (2.8, 0.5)
+        xp, yp = X1 + t * (X2 - X1), ya + t * (yb - ya)
+        g = lambda v: f"{v:.6g}"
+        sub = (rf"${yname}={g(e['y1'])}+\dfrac{{{g(e['x'])}-{g(e['x1'])}}}{{{g(e['x2'])}-{g(e['x1'])}}}"
+               rf"\,({g(e['y2'])}-{g(e['y1'])})=\mathbf{{{g(e['result'])}}}$")
         interp_figs.append(rf"""
-\begin{{minipage}}[t]{{0.32\textwidth}}\centering
-\begin{{tikzpicture}}[scale=0.92,font=\scriptsize]
-\draw[-latex,thick] (0,0)--(4.1,0) node[right]{{${xname}$}};
-\draw[-latex,thick] (0,0)--(0,2.5) node[above]{{${yname}$}};
-\draw[azul,thick] (0.4,{ya})--(3.6,{yb});
-\draw[dashed,gray] ({xp:.3f},0)--({xp:.3f},{yp:.3f})--(0,{yp:.3f});
-\fill[azul] (0.4,{ya}) circle (1.6pt) node[{'above left' if rising else 'above right'},black]{{A}};
-\fill[azul] (3.6,{yb}) circle (1.6pt) node[{'above left' if rising else 'above right'},black]{{B}};
-\fill[rojo] ({xp:.3f},{yp:.3f}) circle (2pt) node[{'below right' if rising else 'above right'},rojo]{{P}};
-\node[below] at (0.4,0) {{{e['x1']:.6g}}};
-\node[below] at (3.6,0) {{{e['x2']:.6g}}};
-\node[below,rojo] at ({xp:.3f},-0.3) {{\textbf{{{e['x']:.6g}}}}};
-\node[left,rojo] at (0,{yp:.3f}) {{\textbf{{{e['result']:.6g}}}}};
-\end{{tikzpicture}}\\[-1pt]
-{{\scriptsize Estado {st}: ${yname}({xname})$, {note}}}
+\begin{{minipage}}[t]{{0.485\textwidth}}\centering
+\begin{{tikzpicture}}[scale=0.82,font=\scriptsize]
+\draw[-latex,thick] (0,0)--(5.6,0) node[right]{{${xname}$}};
+\draw[-latex,thick] (0,0)--(0,3.4) node[above]{{${yname}$}};
+\draw[azul,thick] ({X1},{ya})--({X2},{yb});
+\draw[dashed,gray!70] ({X1},0)--({X1},{ya})--(0,{ya});
+\draw[dashed,gray!70] ({X2},0)--({X2},{yb})--(0,{yb});
+\draw[dashed,rojo!70] ({xp:.3f},0)--({xp:.3f},{yp:.3f})--(-1.45,{yp:.3f});
+\fill[azul] ({X1},{ya}) circle (1.8pt);
+\fill[azul] ({X2},{yb}) circle (1.8pt);
+\fill[rojo] ({xp:.3f},{yp:.3f}) circle (2.1pt);
+\node[{'below right' if rising else 'above right'},azul] at ({X1},{ya}) {{A({g(e['x1'])}; {g(e['y1'])})}};
+\node[{'above left' if rising else 'below left'},azul] at ({X2},{yb}) {{B({g(e['x2'])}; {g(e['y2'])})}};
+\node[{('above right,yshift=7pt' if t < 0.3 else 'above left') if rising else 'above right'},rojo,fill=white,inner sep=1pt] at ({xp:.3f},{yp:.3f}) {{\textbf{{P({g(e['x'])}; {g(e['result'])})}}}};
+\node[below] at ({X1},0) {{{g(e['x1'])}}};
+\node[below] at ({X2},0) {{{g(e['x2'])}}};
+\node[below,rojo] at ({xp:.3f},-0.33) {{\textbf{{{g(e['x'])}}}}};
+\node[left] at (0,{ya}) {{{g(e['y1'])}}};
+\node[left] at (0,{yb}) {{{g(e['y2'])}}};
+\node[left,rojo,fill=white,inner sep=1pt] at (-1.45,{yp:.3f}) {{\textbf{{{g(e['result'])}}}}};
+\end{{tikzpicture}}\\[2pt]
+{{\scriptsize\textbf{{Estado {st}:}} ${yname}({xname})$, {note}}}\\[1pt]
+{{\scriptsize {sub}}}
 \end{{minipage}}""")
-figs_tex = "\\hfill".join(interp_figs[:3])
-for i in range(3, len(interp_figs), 3):
-    figs_tex += "\n\n\\vspace{8pt}\n" + "\\hfill".join(interp_figs[i:i + 3])
+figs_tex = "\\hfill".join(interp_figs[:2])
+for i in range(2, len(interp_figs), 2):
+    figs_tex += "\n\n\\vspace{14pt}\n" + "\\hfill".join(interp_figs[i:i + 2])
 
 # ---------- diagrama T-s ----------
 dome = d["dome"]
