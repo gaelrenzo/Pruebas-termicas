@@ -25,12 +25,19 @@ st(1, P_C, sat_c.T_C, 0.0, sat_c.h_f, sat_c.s_f, "líq. sat.", "x=0 @7.5 kPa", s
 v1 = sat_c.v_f
 # 2: bomba 1 isentrópica
 h2 = sat_c.h_f + v1 * (P_OP - P_C) * 100
-st(2, P_OP, None, None, h2, sat_c.s_f, "líq. comp.", "h2=h1+v1(P2-P1)")
+ps2 = db.ps(P_OP, sat_c.s_f)  # T2 desde la tabla de líquido comprimido (s2 = s1)
+st(2, P_OP, ps2.T_C, None, h2, sat_c.s_f, "líq. comp.", "h2=h1+v1(P2-P1); T2 por P-s, s2=s1", ps2.events)
 # 3: líquido saturado a 500 kPa (salida CAA abierto)
 st(3, P_OP, sat_o.T_C, 0.0, sat_o.h_f, sat_o.s_f, "líq. sat.", "x=0 @500 kPa", sat_o.events)
 v3 = sat_o.v_f
 h4 = sat_o.h_f + v3 * (P_HI - P_OP) * 100
-st(4, P_HI, None, None, h4, sat_o.s_f, "líq. comp.", "h4=h3+v3(P4-P3)")
+# T4: P-s a 74 y 76 bar (no hay 75 bar en la tabla) y luego interpolación en P
+from thermo_solver.interpolation import linear_interpolate
+a4, b4 = db.ps(74, sat_o.s_f), db.ps(76, sat_o.s_f)
+t4ev = linear_interpolate(x=P_HI, x1=74, y1=a4.T_C, x2=76, y2=b4.T_C, property_name="T", x_name="P",
+                          x_unit="bar", y_unit="°C", note=f"Después de evaluar s={sat_o.s_f:.4f} en ambas presiones")
+st(4, P_HI, t4ev.result, None, h4, sat_o.s_f, "líq. comp.", "h4=h3+v3(P4-P3); T4 por P-s, s4=s3",
+   [*[e for e in a4.events if e.x_name == "s"], *[e for e in b4.events if e.x_name == "s"], t4ev])
 # 11: líquido saturado a 1.5 MPa (dren CAA cerrado)
 st(11, P_RH, sat_rh.T_C, 0.0, sat_rh.h_f, sat_rh.s_f, "líq. sat.", "x=0 @1.5 MPa", sat_rh.events)
 # 12: trampa, h12=h11

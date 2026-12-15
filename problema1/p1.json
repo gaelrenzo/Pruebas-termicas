@@ -11,12 +11,12 @@
   },
   "2": {
    "P_bar": 5.0,
-   "T_C": null,
+   "T_C": 40.31405707383362,
    "x": null,
    "h": 169.23644675167583,
    "s": 0.57625,
    "fase": "l\u00edq. comp.",
-   "como": "h2=h1+v1(P2-P1)"
+   "como": "h2=h1+v1(P2-P1); T2 por P-s, s2=s1"
   },
   "3": {
    "P_bar": 5.0,
@@ -29,12 +29,12 @@
   },
   "4": {
    "P_bar": 75.0,
-   "T_C": null,
+   "T_C": 152.64665081252477,
    "x": null,
    "h": 648.0276822060285,
    "s": 1.86104,
    "fase": "l\u00edq. comp.",
-   "como": "h4=h3+v3(P4-P3)"
+   "como": "h4=h3+v3(P4-P3); T4 por P-s, s4=s3"
   },
   "11": {
    "P_bar": 15.0,
@@ -153,6 +153,115 @@
   "eta_s_9_10": 1.0014862382931848
  },
  "interpolations": {
+  "2": [
+   {
+    "property_name": "h",
+    "x_name": "s",
+    "x": 0.57625,
+    "x1": 0.57209,
+    "y1": 167.94,
+    "x2": 0.63832,
+    "y2": 188.84,
+    "result": 169.2527585686245,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "kJ/kg",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=5 bar",
+    "svg": "interp_e2_1_h.svg"
+   },
+   {
+    "property_name": "T",
+    "x_name": "s",
+    "x": 0.57625,
+    "x1": 0.57209,
+    "y1": 40.0,
+    "x2": 0.63832,
+    "y2": 45.0,
+    "result": 40.31405707383362,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "\u00b0C",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=5 bar",
+    "svg": "interp_e2_2_T.svg"
+   }
+  ],
+  "4": [
+   {
+    "property_name": "h",
+    "x_name": "s",
+    "x": 1.86104,
+    "x1": 1.83444,
+    "y1": 636.62,
+    "x2": 1.8849,
+    "y2": 658.1,
+    "result": 647.9431866825208,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "kJ/kg",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=74 bar",
+    "svg": "interp_e4_1_h.svg"
+   },
+   {
+    "property_name": "T",
+    "x_name": "s",
+    "x": 1.86104,
+    "x1": 1.83444,
+    "y1": 150.0,
+    "x2": 1.8849,
+    "y2": 155.0,
+    "result": 152.63575108997225,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "\u00b0C",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=74 bar",
+    "svg": "interp_e4_2_T.svg"
+   },
+   {
+    "property_name": "h",
+    "x_name": "s",
+    "x": 1.86104,
+    "x1": 1.83422,
+    "y1": 636.74,
+    "x2": 1.88468,
+    "y2": 658.22,
+    "result": 648.1568370986921,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "kJ/kg",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=76 bar",
+    "svg": "interp_e4_3_h.svg"
+   },
+   {
+    "property_name": "T",
+    "x_name": "s",
+    "x": 1.86104,
+    "x1": 1.83422,
+    "y1": 150.0,
+    "x2": 1.88468,
+    "y2": 155.0,
+    "result": 152.6575505350773,
+    "x_unit": "kJ/(kg\u00b7K)",
+    "y_unit": "\u00b0C",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "P=76 bar",
+    "svg": "interp_e4_4_T.svg"
+   },
+   {
+    "property_name": "T",
+    "x_name": "P",
+    "x": 75.0,
+    "x1": 74.0,
+    "y1": 152.63575108997225,
+    "x2": 76.0,
+    "y2": 152.6575505350773,
+    "result": 152.64665081252477,
+    "x_unit": "bar",
+    "y_unit": "\u00b0C",
+    "method": "interpolaci\u00f3n lineal",
+    "note": "Despu\u00e9s de evaluar s=1.8610 en ambas presiones",
+    "svg": "interp_e4_5_T.svg"
+   }
+  ],
   "5": [
    {
     "property_name": "h",

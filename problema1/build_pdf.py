@@ -11,7 +11,7 @@ f = lambda v, n=2: "—" if v is None else f"{v:.{n}f}"
 
 fase = {"superheated_vapor": "vapor sobrecal.", "two_phase_mixture": "mezcla"}
 rows = "".join(
-    f"<tr><td>{n}</td><td>{S[n]['P_bar']:g}</td><td>{f(S[n]['T_C']) if n not in (2,4) else '≈T'+('1' if n==2 else '3')}</td>"
+    f"<tr><td>{n}</td><td>{S[n]['P_bar']:g}</td><td>{f(S[n]['T_C'])}</td>"
     f"<td>{f(S[n]['x'],4)}</td><td>{f(S[n]['h'])}</td><td>{f(S[n]['s'],4)}</td>"
     f"<td>{fase.get(S[n]['fase'], S[n]['fase'])}</td><td>{S[n]['como']}</td></tr>" for n in sorted(S))
 
@@ -89,7 +89,7 @@ Estado 5: interpolación bilineal (T a 74 y 76 bar, luego P = 75 bar).</p>
 
 <h2>2. Diagrama T–s</h2>
 <div class="ts">{ts}</div>
-<p class="note">Esquema no a escala exacta. Domo y estados desde la base; T2 ≈ T1 y T4 ≈ T3 (no calculados).</p>
+<p class="note">Esquema no a escala exacta. Domo y estados desde la base; T2 y T4 por búsqueda P–s en la tabla de líquido comprimido.</p>
 
 <h2>3. Flujo másico de vapor a la turbina</h2>
 {blk("Calentador cerrado", "y1(h7 − h11) = h5 − h4 → y1 = (h5 − h4)/(h7 − h11)",
