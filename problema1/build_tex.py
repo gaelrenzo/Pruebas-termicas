@@ -225,7 +225,7 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 \section*{{3. Flujo másico de vapor a la turbina}}
 {paso("Balance del calentador cerrado", r"y_1\,(h_7-h_{11}) = h_5-h_4 \quad\Rightarrow\quad y_1=\frac{h_5-h_4}{h_7-h_{11}}", rf"y_1=\frac{{{h[5]:.2f}-{h[4]:.2f}}}{{{h[7]:.2f}-{h[11]:.2f}}}", rf"y_1={y1:.5f}")}
 {paso("Balance del calentador abierto", r"y_2h_9+y_1h_{12}+(1-y_1-y_2)h_2=h_3\ \Rightarrow\ y_2=\frac{h_3-h_2-y_1(h_{12}-h_2)}{h_9-h_2}", rf"y_2=\frac{{{h[3]:.2f}-{h[2]:.2f}-{y1:.5f}\,({h[12]:.2f}-{h[2]:.2f})}}{{{h[9]:.2f}-{h[2]:.2f}}}", rf"y_2={y2:.5f},\qquad 1-y_1-y_2={z:.5f}")}
-{paso("Trabajo de turbina", r"w_T=(h_6-h_7)+(1-y_1)(h_8-h_9)+(1-y_1-y_2)(h_9-h_{10})", rf"w_T=({h[6]:.2f}-{h[7]:.2f})+{1-y1:.5f}\,({h[8]:.2f}-{h[9]:.2f})+{z:.5f}\,({h[9]:.2f}-{h[10]:.2f})", rf"w_T={r['wT']:.2f}~\text{{kJ/kg}}")}
+{paso("Trabajo de turbina", r"w_T=(h_6-h_7)+(1-y_1)(h_8-h_9)+(1-y_1-y_2)(h_9-h_{10})", rf"\begin{{aligned}}w_T&=({h[6]:.2f}-{h[7]:.2f})+{1-y1:.5f}\,({h[8]:.2f}-{h[9]:.2f})\\&\quad+{z:.5f}\,({h[9]:.2f}-{h[10]:.2f})\end{{aligned}}", rf"w_T={r['wT']:.2f}~\text{{kJ/kg}}")}
 {paso("Trabajo de bombas", r"w_B=(1-y_1-y_2)(h_2-h_1)+(h_4-h_3)", rf"w_B={z:.5f}\,({h[2]:.2f}-{h[1]:.2f})+({h[4]:.2f}-{h[3]:.2f})", rf"w_B={r['wP']:.2f}~\text{{kJ/kg}}")}
 {paso("Trabajo neto", r"w_{neto}=w_T-w_B", rf"w_{{neto}}={r['wT']:.2f}-{r['wP']:.2f}", rf"w_{{neto}}={r['wnet']:.2f}~\text{{kJ/kg}}")}
 {paso("Flujo másico", r"\dot m=\frac{\dot W_{neto}}{w_{neto}}", rf"\dot m=\frac{{250\,000~\text{{kW}}}}{{{r['wnet']:.2f}~\text{{kJ/kg}}}}", rf"\dot m={r['m']:.2f}~\text{{kg/s}}")}
