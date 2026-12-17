@@ -6,6 +6,8 @@
 \usepackage[margin=2cm,top=2.2cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,array,longtable,multirow,xcolor,tikz,pgfplots,fancyhdr,enumitem,caption}
 \usepackage[most]{tcolorbox}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
 \pgfplotsset{compat=1.17}
 \definecolor{azul}{RGB}{31,78,156}
 \definecolor{rojo}{RGB}{192,57,43}
@@ -35,6 +37,42 @@
 \small\textbf{Fuente de propiedades:} base SQLite \texttt{thermodynamic\_tables.sqlite} (repositorio \emph{Tablas.KchaParedes}). Cálculo en Python.\\
 \textbf{Datos y supuestos (del enunciado):} expansión isentrópica en tres etapas; bombas isentrópicas; 5, 7 y 10 líquido saturado; purgador $h_{11}=h_{10}$; estado 9: 12 MPa y 210\,$^\circ$C. Fracciones referidas a $\dot m_1$.
 \end{tcolorbox}
+
+
+\section*{Enunciado}
+\begin{tcolorbox}[colback=white,colframe=gray!40,arc=2pt,boxrule=0.5pt]
+\small Los datos para un ciclo de potencia de vapor regenerativo que utiliza un calentador de agua de alimentación cerrado y uno abierto se muestran en la figura. El flujo de vapor que ingresa a la turbina de alta presión es de 150 kg/s a 12 MPa y 480\,$^\circ$C (estado 1) y se expande isentrópicamente en tres etapas hasta la presión del condensador, 6 kPa (estado 4). El líquido saturado que sale del condensador (estado 5) es bombeado isentrópicamente hasta el estado 6 y entra al calentador abierto. Entre la primera y la segunda etapa se extrae vapor a 2 MPa (estado 2) hacia el calentador cerrado; este flujo sale como líquido saturado a 2 MPa (estado 10), se estrangula hasta 0.3 MPa (estado 11) y entra al calentador abierto. Entre la segunda y la tercera etapa se extrae vapor a 0.3 MPa (estado 3) hacia el calentador abierto. El líquido saturado a 0.3 MPa que sale del calentador abierto (estado 7) se bombea isentrópicamente hasta el estado 8 y entra al calentador cerrado. El agua de alimentación sale del calentador cerrado a 12 MPa y 210\,$^\circ$C (estado 9) y entra al generador de vapor.
+\begin{enumerate}[leftmargin=*,itemsep=0pt,topsep=3pt]
+\item Llene la tabla de propiedades de los estados justificando cómo los halló.
+\item Grafique el diagrama $T$--$s$.
+\item Determine la potencia neta que se genera.
+\item Determine el flujo másico de vapor hacia cada uno de los calentadores.
+\item Determine las eficiencias térmicas del ciclo.
+\end{enumerate}
+\end{tcolorbox}
+
+\begin{minipage}[c]{0.52\textwidth}\centering
+\includegraphics[width=\linewidth]{esquema.png}\\[2pt]
+{\scriptsize Esquema de la planta (tomado del enunciado).}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}\centering\small
+\begin{tabular}{c l}
+\toprule
+\textbf{Estado} & \textbf{Dato conocido}\\ \midrule
+1 & 12 MPa, 480\,$^\circ$C, $\dot m_1=150$ kg/s\\
+2 & 2 MPa, $s_2=s_1$\\
+3 & 0.3 MPa, $s_3=s_1$\\
+4 & 6 kPa, $s_4=s_1$\\
+5 & 6 kPa, líquido saturado\\
+6 & 0.3 MPa, $s_6=s_5$\\
+7 & 0.3 MPa, líquido saturado\\
+8 & 12 MPa, $s_8=s_7$\\
+9 & 12 MPa, 210\,$^\circ$C\\
+10 & 2 MPa, líquido saturado\\
+11 & 0.3 MPa, $h_{11}=h_{10}$\\
+\bottomrule
+\end{tabular}
+\end{minipage}
 
 \section*{Resumen de resultados}
 \begin{center}
@@ -73,6 +111,22 @@ E & $P$ & $T$ ($^\circ$C) & $x$ & $h$ (kJ/kg) & $s$ (kJ/kg$\cdot$K) & Fase & Có
 11 & $0.3~\text{MPa}$ & 133.56 & 0.1604 & 908.69 & 2.5255 & Mezcla & $h_{11}=h_{10}$ (purgador) \\
 \bottomrule
 \end{longtable}}
+
+
+\subsection*{Propiedades de saturación leídas de la base}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{center}
+\begin{tabular}{c r r r r r r r r}
+\toprule
+$P$ & $T_{sat}$ ($^\circ$C) & $v_f$ (m$^3$/kg) & $h_f$ & $h_{fg}$ & $h_g$ & $s_f$ & $s_{fg}$ & $s_g$\\ \midrule
+6 kPa & 36.167 & 0.0010065 & 151.44 & 2415.0 & 2566.5 & 0.52067 & 7.8076 & 8.3283 \\
+0.3 MPa & 133.555 & 0.0010731 & 561.61 & 2163.7 & 2725.3 & 1.67211 & 5.3200 & 6.9921 \\
+2 MPa & 212.417 & 0.0011767 & 908.69 & 1890.0 & 2798.7 & 2.44714 & 3.8924 & 6.3396 \\
+12 MPa & 324.709 & 0.0015259 & 1490.79 & 1193.8 & 2684.6 & 3.49534 & 1.9968 & 5.4922 \\
+\bottomrule
+\end{tabular}
+\end{center}}
+{\scriptsize\color{gray} $h$ en kJ/kg, $s$ en kJ/(kg$\cdot$K). Todas son lecturas exactas de la tabla (sin interpolar); $v_f=1/\rho_f$.}
 
 \subsection*{Justificación estado por estado}
 
@@ -442,5 +496,25 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 \textbf{Resolución:}\hfill$\displaystyle \eta_C=1-\frac{36.17+273.15}{480+273.15}$\hfill\null\par\smallskip
 \resultado{\eta_C=58.93\,\pct}
 \end{paso}
+
+
+\begin{paso}{Comprobación: balance global de energía}
+\textbf{Planteamiento:}\hfill$\displaystyle \dot Q_{in}=\dot W_{neto}+\dot Q_{out}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle 358.90~\text{MW}\ \approx\ 164.70+194.20=358.90~\text{MW}$\hfill\null\par\smallskip
+\resultado{\text{el balance cierra}}
+\end{paso}
+
+\section*{Respuestas finales}
+\begin{tcolorbox}[colback=verde!6,colframe=verde,arc=3pt,boxrule=0.8pt]
+\begin{tabular}{p{0.62\linewidth} r}
+1. Tabla de estados & ver sección 1\\
+2. Diagrama $T$--$s$ & ver sección 2\\
+3. Potencia neta & $\mathbf{\dot W_{neto}=164.70~MW}$\\
+4. Vapor al calentador cerrado (2 MPa) & $\mathbf{\dot m_2=25.46~kg/s}$\\
+\phantom{4.} Vapor al calentador abierto (0.3 MPa) & $\mathbf{\dot m_3=18.04~kg/s}$\\
+5. Eficiencia térmica del ciclo & $\mathbf{\eta=45.89\,\pct}$\\
+\phantom{5.} Referencia de Carnot (mismas $T$ extremas) & $\eta_C=58.93\,\pct$\\
+\end{tabular}
+\end{tcolorbox}
 
 \end{document}

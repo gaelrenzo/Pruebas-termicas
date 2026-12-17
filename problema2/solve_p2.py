@@ -73,7 +73,7 @@ with db.connect() as c:
         dome.append((float(r[0]), float(r[1]), float(r[2])))
 json.dump(dict(states=S, cycle=R, interpolations=ev_out,
                sat={"Tsat_hi": sat_hi.T_C, "sf_hi": sat_hi.s_f, "sg_hi": sat_hi.s_g, "sg_cl": sat_cl.s_g,
-                    "sg_op": sat_o.s_g, "sat_c": sat_c.to_dict(), "sat_o": sat_o.to_dict(), "v5": v5, "v7": v7},
+                    "sg_op": sat_o.s_g, "sat_c": sat_c.to_dict(), "sat_o": sat_o.to_dict(), "sat_cl": sat_cl.to_dict(), "sat_hi": sat_hi.to_dict(), "v5": v5, "v7": v7},
                dome=dome), open(OUT / "p2.json", "w"), indent=1, default=str)
 
 print(f"{'E':>3} {'P bar':>7} {'T °C':>9} {'x':>7} {'h kJ/kg':>10} {'s':>8}  cómo")
