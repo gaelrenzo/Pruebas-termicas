@@ -30,12 +30,12 @@
 \begin{tcolorbox}[colback=azul,colframe=azul,coltext=white,arc=3pt]
 {\LARGE\bfseries Problema 2}\\[2pt]
 {\large Ciclo Rankine ideal regenerativo}\\[2pt]
-{\small Calentador cerrado (2 MPa) y abierto (0.3 MPa) \textbullet\ $\dot m_1=150$ kg/s \textbullet\ 12 MPa, 480\,$^\circ$C \textbullet\ condensador 6 kPa}
+{\small Calentador cerrado (20 bar) y abierto (3 bar) \textbullet\ $\dot m_1=150$ kg/s \textbullet\ 120 bar, 480\,$^\circ$C \textbullet\ condensador 0.06 bar}
 \end{tcolorbox}
 
 \begin{tcolorbox}[colback=fondo,colframe=fondo,arc=2pt]
 \small\textbf{Fuente de propiedades:} base SQLite \texttt{thermodynamic\_tables.sqlite} (repositorio \emph{Tablas.KchaParedes}). Cálculo en Python.\\
-\textbf{Datos y supuestos (del enunciado):} expansión isentrópica en tres etapas; bombas isentrópicas; 5, 7 y 10 líquido saturado; purgador $h_{11}=h_{10}$; estado 9: 12 MPa y 210\,$^\circ$C. Fracciones referidas a $\dot m_1$.
+\textbf{Datos y supuestos (del enunciado):} expansión isentrópica en tres etapas; bombas isentrópicas; 5, 7 y 10 líquido saturado; purgador $h_{11}=h_{10}$; estado 9: 120 bar y 210\,$^\circ$C. Fracciones referidas a $\dot m_1$.\\ \textbf{Unidades de presión:} 12 MPa = 120 bar; 2 MPa = 20 bar; 0.3 MPa = 3 bar; 6 kPa = 0.06 bar \;(1 bar = 100 kPa, por eso $v\,\Delta P$ lleva el factor 100).
 \end{tcolorbox}
 
 
@@ -59,17 +59,17 @@
 \begin{tabular}{c l}
 \toprule
 \textbf{Estado} & \textbf{Dato conocido}\\ \midrule
-1 & 12 MPa, 480\,$^\circ$C, $\dot m_1=150$ kg/s\\
-2 & 2 MPa, $s_2=s_1$\\
-3 & 0.3 MPa, $s_3=s_1$\\
-4 & 6 kPa, $s_4=s_1$\\
-5 & 6 kPa, líquido saturado\\
-6 & 0.3 MPa, $s_6=s_5$\\
-7 & 0.3 MPa, líquido saturado\\
-8 & 12 MPa, $s_8=s_7$\\
-9 & 12 MPa, 210\,$^\circ$C\\
-10 & 2 MPa, líquido saturado\\
-11 & 0.3 MPa, $h_{11}=h_{10}$\\
+1 & 120 bar, 480\,$^\circ$C, $\dot m_1=150$ kg/s\\
+2 & 20 bar, $s_2=s_1$\\
+3 & 3 bar, $s_3=s_1$\\
+4 & 0.06 bar, $s_4=s_1$\\
+5 & 0.06 bar, líquido saturado\\
+6 & 3 bar, $s_6=s_5$\\
+7 & 3 bar, líquido saturado\\
+8 & 120 bar, $s_8=s_7$\\
+9 & 120 bar, 210\,$^\circ$C\\
+10 & 20 bar, líquido saturado\\
+11 & 3 bar, $h_{11}=h_{10}$\\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -98,17 +98,17 @@ Referencia de Carnot (36.17\,$^\circ$C -- 480\,$^\circ$C) & $58.93\,\pct$\\
 \begin{longtable}{c c r r r r l l}
 \toprule
 E & $P$ & $T$ ($^\circ$C) & $x$ & $h$ (kJ/kg) & $s$ (kJ/kg$\cdot$K) & Fase & Cómo se halló\\ \midrule
-1 & $12~\text{MPa}$ & 480.00 & -- & 3294.00 & 6.4161 & Vapor sobrecalentado & Tabla $P$--$T$ (dato) \\
-2 & $2~\text{MPa}$ & 225.51 & -- & 2836.40 & 6.4161 & Vapor sobrecalentado & $s_2=s_1$, búsqueda $P$--$s$ \\
-3 & $0.3~\text{MPa}$ & 133.56 & 0.8917 & 2491.04 & 6.4161 & Mezcla & $s_3=s_1$, mezcla \\
-4 & $6~\text{kPa}$ & 36.17 & 0.7551 & 1974.98 & 6.4161 & Mezcla & $s_4=s_1$, mezcla \\
-5 & $6~\text{kPa}$ & 36.17 & 0.0000 & 151.44 & 0.5207 & Líquido saturado & $x=0$ a 6 kPa \\
-6 & $0.3~\text{MPa}$ & 36.17 & -- & 151.74 & 0.5207 & Líquido comprimido & $s_6=s_5$ (bomba 1) \\
-7 & $0.3~\text{MPa}$ & 133.56 & 0.0000 & 561.61 & 1.6721 & Líquido saturado & $x=0$ a 0.3 MPa \\
-8 & $12~\text{MPa}$ & 134.66 & -- & 574.17 & 1.6721 & Líquido comprimido & $s_8=s_7$ (bomba 2) \\
-9 & $12~\text{MPa}$ & 210.00 & -- & 901.34 & 2.4078 & Líquido comprimido & Tabla $P$--$T$ (dato) \\
-10 & $2~\text{MPa}$ & 212.42 & 0.0000 & 908.69 & 2.4471 & Líquido saturado & $x=0$ a 2 MPa \\
-11 & $0.3~\text{MPa}$ & 133.56 & 0.1604 & 908.69 & 2.5255 & Mezcla & $h_{11}=h_{10}$ (purgador) \\
+1 & $120~\text{bar}$ & 480.00 & -- & 3294.00 & 6.4161 & Vapor sobrecalentado & Tabla $P$--$T$ (dato) \\
+2 & $20~\text{bar}$ & 225.51 & -- & 2836.40 & 6.4161 & Vapor sobrecalentado & $s_2=s_1$, búsqueda $P$--$s$ \\
+3 & $3~\text{bar}$ & 133.56 & 0.8917 & 2491.04 & 6.4161 & Mezcla & $s_3=s_1$, mezcla \\
+4 & $0.06~\text{bar}$ & 36.17 & 0.7551 & 1974.98 & 6.4161 & Mezcla & $s_4=s_1$, mezcla \\
+5 & $0.06~\text{bar}$ & 36.17 & 0.0000 & 151.44 & 0.5207 & Líquido saturado & $x=0$ a 0.06 bar \\
+6 & $3~\text{bar}$ & 36.17 & -- & 151.74 & 0.5207 & Líquido comprimido & $s_6=s_5$ (bomba 1) \\
+7 & $3~\text{bar}$ & 133.56 & 0.0000 & 561.61 & 1.6721 & Líquido saturado & $x=0$ a 3 bar \\
+8 & $120~\text{bar}$ & 134.66 & -- & 574.17 & 1.6721 & Líquido comprimido & $s_8=s_7$ (bomba 2) \\
+9 & $120~\text{bar}$ & 210.00 & -- & 901.34 & 2.4078 & Líquido comprimido & Tabla $P$--$T$ (dato) \\
+10 & $20~\text{bar}$ & 212.42 & 0.0000 & 908.69 & 2.4471 & Líquido saturado & $x=0$ a 20 bar \\
+11 & $3~\text{bar}$ & 133.56 & 0.1604 & 908.69 & 2.5255 & Mezcla & $h_{11}=h_{10}$ (purgador) \\
 \bottomrule
 \end{longtable}}
 
@@ -119,10 +119,10 @@ E & $P$ & $T$ ($^\circ$C) & $x$ & $h$ (kJ/kg) & $s$ (kJ/kg$\cdot$K) & Fase & Có
 \begin{tabular}{c r r r r r r r r}
 \toprule
 $P$ & $T_{sat}$ ($^\circ$C) & $v_f$ (m$^3$/kg) & $h_f$ & $h_{fg}$ & $h_g$ & $s_f$ & $s_{fg}$ & $s_g$\\ \midrule
-6 kPa & 36.167 & 0.0010065 & 151.44 & 2415.0 & 2566.5 & 0.52067 & 7.8076 & 8.3283 \\
-0.3 MPa & 133.555 & 0.0010731 & 561.61 & 2163.7 & 2725.3 & 1.67211 & 5.3200 & 6.9921 \\
-2 MPa & 212.417 & 0.0011767 & 908.69 & 1890.0 & 2798.7 & 2.44714 & 3.8924 & 6.3396 \\
-12 MPa & 324.709 & 0.0015259 & 1490.79 & 1193.8 & 2684.6 & 3.49534 & 1.9968 & 5.4922 \\
+0.06 bar & 36.167 & 0.0010065 & 151.44 & 2415.0 & 2566.5 & 0.52067 & 7.8076 & 8.3283 \\
+3 bar & 133.555 & 0.0010731 & 561.61 & 2163.7 & 2725.3 & 1.67211 & 5.3200 & 6.9921 \\
+20 bar & 212.417 & 0.0011767 & 908.69 & 1890.0 & 2798.7 & 2.44714 & 3.8924 & 6.3396 \\
+120 bar & 324.709 & 0.0015259 & 1490.79 & 1193.8 & 2684.6 & 3.49534 & 1.9968 & 5.4922 \\
 \bottomrule
 \end{tabular}
 \end{center}}
@@ -131,19 +131,19 @@ $P$ & $T_{sat}$ ($^\circ$C) & $v_f$ (m$^3$/kg) & $h_f$ & $h_{fg}$ & $h_g$ & $s_f
 \subsection*{Justificación estado por estado}
 
 \begin{paso}{Estado 1 -- Entrada a la turbina}
-\textbf{Planteamiento:}\hfill$\displaystyle P_1=12~\text{MPa},\quad T_1=480~^\circ\text{C}>T_{sat}$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle P_1=120~\text{bar},\quad T_1=480~^\circ\text{C}>T_{sat}$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle \text{lectura directa de la tabla de vapor sobrecalentado}$\hfill\null\par\smallskip
 \resultado{h_1=3294.00~\text{kJ/kg},\quad s_1=6.4161~\text{kJ/kg·K}}
 \end{paso}
 
-\begin{paso}{Estado 2 -- Extracción a 2 MPa}
-\textbf{Planteamiento:}\hfill$\displaystyle s_2=s_1=6.4161\ >\ s_g(2~\text{MPa})=6.3396\ \Rightarrow\ \text{vapor sobrecalentado}$\hfill\null\par\smallskip
-\textbf{Resolución:}\hfill$\displaystyle \text{interpolación } h(s)\text{ y } T(s)\text{ a 2 MPa}$\hfill\null\par\smallskip
+\begin{paso}{Estado 2 -- Extracción a 20 bar}
+\textbf{Planteamiento:}\hfill$\displaystyle s_2=s_1=6.4161\ >\ s_g(20~\text{bar})=6.3396\ \Rightarrow\ \text{vapor sobrecalentado}$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle \text{interpolación } h(s)\text{ y } T(s)\text{ a 20 bar}$\hfill\null\par\smallskip
 \resultado{h_2=2836.40~\text{kJ/kg},\quad T_2=225.51~^\circ\text{C}}
 \end{paso}
 
-\begin{paso}{Estado 3 -- Extracción a 0.3 MPa}
-\textbf{Planteamiento:}\hfill$\displaystyle s_3=s_1<s_g(0.3~\text{MPa})=6.9921\Rightarrow x_3=\frac{s_3-s_f}{s_{fg}},\ h_3=h_f+x_3h_{fg}$\hfill\null\par\smallskip
+\begin{paso}{Estado 3 -- Extracción a 3 bar}
+\textbf{Planteamiento:}\hfill$\displaystyle s_3=s_1<s_g(3~\text{bar})=6.9921\Rightarrow x_3=\frac{s_3-s_f}{s_{fg}},\ h_3=h_f+x_3h_{fg}$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle x_3=\frac{6.4161-1.67211}{5.3200}=0.8917,\qquad h_3=561.61+0.8917\,(2163.7)$\hfill\null\par\smallskip
 \resultado{x_3=0.8917,\quad h_3=2491.04~\text{kJ/kg}}
 \end{paso}
@@ -155,43 +155,43 @@ $P$ & $T_{sat}$ ($^\circ$C) & $v_f$ (m$^3$/kg) & $h_f$ & $h_{fg}$ & $h_g$ & $s_f
 \end{paso}
 
 \begin{paso}{Estado 5 -- Salida del condensador}
-\textbf{Planteamiento:}\hfill$\displaystyle P_5=6~\text{kPa},\quad x_5=0$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle P_5=0.06~\text{bar},\quad x_5=0$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle h_5=h_f,\quad s_5=s_f,\quad v_5=1/\rho_f$\hfill\null\par\smallskip
 \resultado{h_5=151.44~\text{kJ/kg},\ s_5=0.5207~\text{kJ/kg·K},\ v_5=0.0010065~\text{m}^3/\text{kg}}
 \end{paso}
 
 \begin{paso}{Estado 6 -- Bomba 1}
-\textbf{Planteamiento:}\hfill$\displaystyle h_6=h_5+v_5\,(P_6-P_5),\qquad s_6=s_5$\hfill\null\par\smallskip
-\textbf{Resolución:}\hfill$\displaystyle h_6=151.44+0.0010065\,(300-6)$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle h_6=h_5+v_5\,(P_6-P_5)\cdot 100,\qquad s_6=s_5$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_6=151.44+0.0010065\,(3-0.06)\times 100$\hfill\null\par\smallskip
 \resultado{h_6=151.74~\text{kJ/kg},\quad T_6=36.17~^\circ\text{C}}
 \end{paso}
 
 \begin{paso}{Estado 7 -- Salida del calentador abierto}
-\textbf{Planteamiento:}\hfill$\displaystyle P_7=0.3~\text{MPa},\quad x_7=0$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle P_7=3~\text{bar},\quad x_7=0$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle h_7=h_f,\quad s_7=s_f,\quad v_7=1/\rho_f$\hfill\null\par\smallskip
 \resultado{h_7=561.61~\text{kJ/kg},\ T_7=133.56~^\circ\text{C},\ v_7=0.0010731~\text{m}^3/\text{kg}}
 \end{paso}
 
 \begin{paso}{Estado 8 -- Bomba 2}
-\textbf{Planteamiento:}\hfill$\displaystyle h_8=h_7+v_7\,(P_8-P_7),\qquad s_8=s_7$\hfill\null\par\smallskip
-\textbf{Resolución:}\hfill$\displaystyle h_8=561.61+0.0010731\,(12\,000-300)$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle h_8=h_7+v_7\,(P_8-P_7)\cdot 100,\qquad s_8=s_7$\hfill\null\par\smallskip
+\textbf{Resolución:}\hfill$\displaystyle h_8=561.61+0.0010731\,(120-3)\times 100$\hfill\null\par\smallskip
 \resultado{h_8=574.17~\text{kJ/kg},\quad T_8=134.66~^\circ\text{C}}
 \end{paso}
 
 \begin{paso}{Estado 9 -- Entrada al generador de vapor}
-\textbf{Planteamiento:}\hfill$\displaystyle P_9=12~\text{MPa},\quad T_9=210~^\circ\text{C}<T_{sat}\Rightarrow\text{líquido comprimido}$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle P_9=120~\text{bar},\quad T_9=210~^\circ\text{C}<T_{sat}\Rightarrow\text{líquido comprimido}$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle \text{lectura directa de la tabla de líquido comprimido}$\hfill\null\par\smallskip
 \resultado{h_9=901.34~\text{kJ/kg},\quad s_9=2.4078~\text{kJ/kg·K}}
 \end{paso}
 
 \begin{paso}{Estado 10 -- Dren del calentador cerrado}
-\textbf{Planteamiento:}\hfill$\displaystyle P_{10}=2~\text{MPa},\quad x_{10}=0$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle P_{10}=20~\text{bar},\quad x_{10}=0$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle h_{10}=h_f,\quad s_{10}=s_f$\hfill\null\par\smallskip
 \resultado{h_{10}=908.69~\text{kJ/kg},\quad T_{10}=212.42~^\circ\text{C}}
 \end{paso}
 
 \begin{paso}{Estado 11 -- Purgador}
-\textbf{Planteamiento:}\hfill$\displaystyle h_{11}=h_{10},\qquad x_{11}=\frac{h_{11}-h_f}{h_{fg}}\Big|_{0.3~\text{MPa}}$\hfill\null\par\smallskip
+\textbf{Planteamiento:}\hfill$\displaystyle h_{11}=h_{10},\qquad x_{11}=\frac{h_{11}-h_f}{h_{fg}}\Big|_{3~\text{bar}}$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle x_{11}=\frac{908.69-561.61}{2163.7}$\hfill\null\par\smallskip
 \resultado{h_{11}=908.69~\text{kJ/kg},\quad x_{11}=0.1604}
 \end{paso}
@@ -403,17 +403,17 @@ E & Prop. & Condición & $A(x_1,y_1)$ & $B(x_2,y_2)$ & $P(x,y)$\\ \midrule
 \begin{tabular}{c c r r}
 \toprule
 E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
-1 & $12~\text{MPa}$ & 480.00 & 6.4161 \\
-2 & $2~\text{MPa}$ & 225.51 & 6.4161 \\
-3 & $0.3~\text{MPa}$ & 133.56 & 6.4161 \\
-4 & $6~\text{kPa}$ & 36.17 & 6.4161 \\
-5 & $6~\text{kPa}$ & 36.17 & 0.5207 \\
-6 & $0.3~\text{MPa}$ & 36.17 & 0.5207 \\
-7 & $0.3~\text{MPa}$ & 133.56 & 1.6721 \\
-8 & $12~\text{MPa}$ & 134.66 & 1.6721 \\
-9 & $12~\text{MPa}$ & 210.00 & 2.4078 \\
-10 & $2~\text{MPa}$ & 212.42 & 2.4471 \\
-11 & $0.3~\text{MPa}$ & 133.56 & 2.5255 \\
+1 & $120~\text{bar}$ & 480.00 & 6.4161 \\
+2 & $20~\text{bar}$ & 225.51 & 6.4161 \\
+3 & $3~\text{bar}$ & 133.56 & 6.4161 \\
+4 & $0.06~\text{bar}$ & 36.17 & 6.4161 \\
+5 & $0.06~\text{bar}$ & 36.17 & 0.5207 \\
+6 & $3~\text{bar}$ & 36.17 & 0.5207 \\
+7 & $3~\text{bar}$ & 133.56 & 1.6721 \\
+8 & $120~\text{bar}$ & 134.66 & 1.6721 \\
+9 & $120~\text{bar}$ & 210.00 & 2.4078 \\
+10 & $20~\text{bar}$ & 212.42 & 2.4471 \\
+11 & $3~\text{bar}$ & 133.56 & 2.5255 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -459,13 +459,13 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 
 \section*{4. Flujo de vapor a cada calentador}
 
-\begin{paso}{Calentador cerrado (extracción a 2 MPa)}
+\begin{paso}{Calentador cerrado (extracción a 20 bar)}
 \textbf{Planteamiento:}\hfill$\displaystyle \dot m_2=y_2\,\dot m_1$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle \dot m_2=0.16972\,(150)$\hfill\null\par\smallskip
 \resultado{\dot m_2=25.46~\text{kg/s}}
 \end{paso}
 
-\begin{paso}{Calentador abierto (extracción a 0.3 MPa)}
+\begin{paso}{Calentador abierto (extracción a 3 bar)}
 \textbf{Planteamiento:}\hfill$\displaystyle \dot m_3=y_3\,\dot m_1$\hfill\null\par\smallskip
 \textbf{Resolución:}\hfill$\displaystyle \dot m_3=0.12029\,(150)$\hfill\null\par\smallskip
 \resultado{\dot m_3=18.04~\text{kg/s}}
@@ -510,8 +510,8 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 1. Tabla de estados & ver sección 1\\
 2. Diagrama $T$--$s$ & ver sección 2\\
 3. Potencia neta & $\mathbf{\dot W_{neto}=164.70~MW}$\\
-4. Vapor al calentador cerrado (2 MPa) & $\mathbf{\dot m_2=25.46~kg/s}$\\
-\phantom{4.} Vapor al calentador abierto (0.3 MPa) & $\mathbf{\dot m_3=18.04~kg/s}$\\
+4. Vapor al calentador cerrado (20 bar) & $\mathbf{\dot m_2=25.46~kg/s}$\\
+\phantom{4.} Vapor al calentador abierto (3 bar) & $\mathbf{\dot m_3=18.04~kg/s}$\\
 5. Eficiencia térmica del ciclo & $\mathbf{\eta=45.89\,\pct}$\\
 \phantom{5.} Referencia de Carnot (mismas $T$ extremas) & $\eta_C=58.93\,\pct$\\
 \end{tabular}

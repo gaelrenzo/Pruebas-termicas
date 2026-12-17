@@ -16,17 +16,17 @@ def n_(v, k=2):
     return "--" if v is None else f"{v:.{k}f}"
 
 
-PBAR = {120.0: r"12~\text{MPa}", 20.0: r"2~\text{MPa}", 3.0: r"0.3~\text{MPa}", 0.06: r"6~\text{kPa}"}
+PBAR = {120.0: r"120~\text{bar}", 20.0: r"20~\text{bar}", 3.0: r"3~\text{bar}", 0.06: r"0.06~\text{bar}"}
 FASE = {"líq. sat.": "Líquido saturado", "líq. comp.": "Líquido comprimido", "vapor sobrec.": "Vapor sobrecalentado",
         "superheated_vapor": "Vapor sobrecalentado", "two_phase_mixture": "Mezcla", "mezcla": "Mezcla"}
 COMO = {1: r"Tabla $P$--$T$ (dato)", 2: r"$s_2=s_1$, búsqueda $P$--$s$", 3: r"$s_3=s_1$, mezcla",
-        4: r"$s_4=s_1$, mezcla", 5: r"$x=0$ a 6 kPa", 6: r"$s_6=s_5$ (bomba 1)", 7: r"$x=0$ a 0.3 MPa",
-        8: r"$s_8=s_7$ (bomba 2)", 9: r"Tabla $P$--$T$ (dato)", 10: r"$x=0$ a 2 MPa", 11: r"$h_{11}=h_{10}$ (purgador)"}
+        4: r"$s_4=s_1$, mezcla", 5: r"$x=0$ a 0.06 bar", 6: r"$s_6=s_5$ (bomba 1)", 7: r"$x=0$ a 3 bar",
+        8: r"$s_8=s_7$ (bomba 2)", 9: r"Tabla $P$--$T$ (dato)", 10: r"$x=0$ a 20 bar", 11: r"$h_{11}=h_{10}$ (purgador)"}
 
 state_rows = "\n".join(
     f"{n} & ${PBAR[S[n]['P_bar']]}$ & {n_(T[n])} & {n_(S[n]['x'],4)} & {n_(h[n])} & {n_(s[n],4)} & "
     f"{FASE.get(S[n]['fase'], S[n]['fase'])} & {COMO[n]} \\\\" for n in sorted(S))
-SATN = [("sat_c", r"6 kPa"), ("sat_o", r"0.3 MPa"), ("sat_cl", r"2 MPa"), ("sat_hi", r"12 MPa")]
+SATN = [("sat_c", r"0.06 bar"), ("sat_o", r"3 bar"), ("sat_cl", r"20 bar"), ("sat_hi", r"120 bar")]
 sat_rows = "\n".join(f"{lab} & {sat[k]['T_C']:.3f} & {sat[k]['v_f']:.7f} & {sat[k]['h_f']:.2f} & {sat[k]['h_fg']:.1f} & {sat[k]['h_g']:.1f} & {sat[k]['s_f']:.5f} & {sat[k]['s_fg']:.4f} & {sat[k]['s_g']:.4f} \\\\" for k, lab in SATN)
 ts_rows = "\n".join(f"{n} & ${PBAR[S[n]['P_bar']]}$ & {n_(T[n])} & {n_(s[n],4)} \\\\" for n in sorted(S))
 
@@ -132,12 +132,12 @@ tex = rf"""\documentclass[11pt,a4paper]{{article}}
 \begin{{tcolorbox}}[colback=azul,colframe=azul,coltext=white,arc=3pt]
 {{\LARGE\bfseries Problema 2}}\\[2pt]
 {{\large Ciclo Rankine ideal regenerativo}}\\[2pt]
-{{\small Calentador cerrado (2 MPa) y abierto (0.3 MPa) \textbullet\ $\dot m_1=150$ kg/s \textbullet\ 12 MPa, 480\,$^\circ$C \textbullet\ condensador 6 kPa}}
+{{\small Calentador cerrado (20 bar) y abierto (3 bar) \textbullet\ $\dot m_1=150$ kg/s \textbullet\ 120 bar, 480\,$^\circ$C \textbullet\ condensador 0.06 bar}}
 \end{{tcolorbox}}
 
 \begin{{tcolorbox}}[colback=fondo,colframe=fondo,arc=2pt]
 \small\textbf{{Fuente de propiedades:}} base SQLite \texttt{{thermodynamic\_tables.sqlite}} (repositorio \emph{{Tablas.KchaParedes}}). Cálculo en Python.\\
-\textbf{{Datos y supuestos (del enunciado):}} expansión isentrópica en tres etapas; bombas isentrópicas; 5, 7 y 10 líquido saturado; purgador $h_{{11}}=h_{{10}}$; estado 9: 12 MPa y 210\,$^\circ$C. Fracciones referidas a $\dot m_1$.
+\textbf{{Datos y supuestos (del enunciado):}} expansión isentrópica en tres etapas; bombas isentrópicas; 5, 7 y 10 líquido saturado; purgador $h_{{11}}=h_{{10}}$; estado 9: 120 bar y 210\,$^\circ$C. Fracciones referidas a $\dot m_1$.\\ \textbf{{Unidades de presión:}} 12 MPa = 120 bar; 2 MPa = 20 bar; 0.3 MPa = 3 bar; 6 kPa = 0.06 bar \;(1 bar = 100 kPa, por eso $v\,\Delta P$ lleva el factor 100).
 \end{{tcolorbox}}
 
 
@@ -161,17 +161,17 @@ tex = rf"""\documentclass[11pt,a4paper]{{article}}
 \begin{{tabular}}{{c l}}
 \toprule
 \textbf{{Estado}} & \textbf{{Dato conocido}}\\ \midrule
-1 & 12 MPa, 480\,$^\circ$C, $\dot m_1=150$ kg/s\\
-2 & 2 MPa, $s_2=s_1$\\
-3 & 0.3 MPa, $s_3=s_1$\\
-4 & 6 kPa, $s_4=s_1$\\
-5 & 6 kPa, líquido saturado\\
-6 & 0.3 MPa, $s_6=s_5$\\
-7 & 0.3 MPa, líquido saturado\\
-8 & 12 MPa, $s_8=s_7$\\
-9 & 12 MPa, 210\,$^\circ$C\\
-10 & 2 MPa, líquido saturado\\
-11 & 0.3 MPa, $h_{{11}}=h_{{10}}$\\
+1 & 120 bar, 480\,$^\circ$C, $\dot m_1=150$ kg/s\\
+2 & 20 bar, $s_2=s_1$\\
+3 & 3 bar, $s_3=s_1$\\
+4 & 0.06 bar, $s_4=s_1$\\
+5 & 0.06 bar, líquido saturado\\
+6 & 3 bar, $s_6=s_5$\\
+7 & 3 bar, líquido saturado\\
+8 & 120 bar, $s_8=s_7$\\
+9 & 120 bar, 210\,$^\circ$C\\
+10 & 20 bar, líquido saturado\\
+11 & 3 bar, $h_{{11}}=h_{{10}}$\\
 \bottomrule
 \end{{tabular}}
 \end{{minipage}}
@@ -218,17 +218,17 @@ $P$ & $T_{{sat}}$ ($^\circ$C) & $v_f$ (m$^3$/kg) & $h_f$ & $h_{{fg}}$ & $h_g$ & 
 {{\scriptsize\color{{gray}} $h$ en kJ/kg, $s$ en kJ/(kg$\cdot$K). Todas son lecturas exactas de la tabla (sin interpolar); $v_f=1/\rho_f$.}}
 
 \subsection*{{Justificación estado por estado}}
-{paso("Estado 1 -- Entrada a la turbina", r"P_1=12~\text{MPa},\quad T_1=480~^\circ\text{C}>T_{sat}", r"\text{lectura directa de la tabla de vapor sobrecalentado}", rf"h_1={h[1]:.2f}~\text{{kJ/kg}},\quad s_1={s[1]:.4f}~\text{{kJ/kg·K}}")}
-{paso("Estado 2 -- Extracción a 2 MPa", rf"s_2=s_1={s[1]:.4f}\ >\ s_g(2~\text{{MPa}})={sat['sg_cl']:.4f}\ \Rightarrow\ \text{{vapor sobrecalentado}}", r"\text{interpolación } h(s)\text{ y } T(s)\text{ a 2 MPa}", rf"h_2={h[2]:.2f}~\text{{kJ/kg}},\quad T_2={T[2]:.2f}~^\circ\text{{C}}")}
-{paso("Estado 3 -- Extracción a 0.3 MPa", rf"s_3=s_1<s_g(0.3~\text{{MPa}})={sat['sg_op']:.4f}\Rightarrow x_3=\frac{{s_3-s_f}}{{s_{{fg}}}},\ h_3=h_f+x_3h_{{fg}}", rf"x_3=\frac{{{s[3]:.4f}-{so['s_f']:.5f}}}{{{so['s_fg']:.4f}}}={S[3]['x']:.4f},\qquad h_3={so['h_f']:.2f}+{S[3]['x']:.4f}\,({so['h_fg']:.1f})", rf"x_3={S[3]['x']:.4f},\quad h_3={h[3]:.2f}~\text{{kJ/kg}}")}
+{paso("Estado 1 -- Entrada a la turbina", r"P_1=120~\text{bar},\quad T_1=480~^\circ\text{C}>T_{sat}", r"\text{lectura directa de la tabla de vapor sobrecalentado}", rf"h_1={h[1]:.2f}~\text{{kJ/kg}},\quad s_1={s[1]:.4f}~\text{{kJ/kg·K}}")}
+{paso("Estado 2 -- Extracción a 20 bar", rf"s_2=s_1={s[1]:.4f}\ >\ s_g(20~\text{{bar}})={sat['sg_cl']:.4f}\ \Rightarrow\ \text{{vapor sobrecalentado}}", r"\text{interpolación } h(s)\text{ y } T(s)\text{ a 20 bar}", rf"h_2={h[2]:.2f}~\text{{kJ/kg}},\quad T_2={T[2]:.2f}~^\circ\text{{C}}")}
+{paso("Estado 3 -- Extracción a 3 bar", rf"s_3=s_1<s_g(3~\text{{bar}})={sat['sg_op']:.4f}\Rightarrow x_3=\frac{{s_3-s_f}}{{s_{{fg}}}},\ h_3=h_f+x_3h_{{fg}}", rf"x_3=\frac{{{s[3]:.4f}-{so['s_f']:.5f}}}{{{so['s_fg']:.4f}}}={S[3]['x']:.4f},\qquad h_3={so['h_f']:.2f}+{S[3]['x']:.4f}\,({so['h_fg']:.1f})", rf"x_3={S[3]['x']:.4f},\quad h_3={h[3]:.2f}~\text{{kJ/kg}}")}
 {paso("Estado 4 -- Salida al condensador", r"s_4=s_1,\quad x_4=\frac{s_4-s_f}{s_{fg}},\quad h_4=h_f+x_4h_{fg}", rf"x_4=\frac{{{s[4]:.4f}-{sc['s_f']:.5f}}}{{{sc['s_fg']:.4f}}}={S[4]['x']:.4f},\qquad h_4={sc['h_f']:.2f}+{S[4]['x']:.4f}\,({sc['h_fg']:.1f})", rf"x_4={S[4]['x']:.4f},\quad h_4={h[4]:.2f}~\text{{kJ/kg}}")}
-{paso("Estado 5 -- Salida del condensador", r"P_5=6~\text{kPa},\quad x_5=0", r"h_5=h_f,\quad s_5=s_f,\quad v_5=1/\rho_f", rf"h_5={h[5]:.2f}~\text{{kJ/kg}},\ s_5={s[5]:.4f}~\text{{kJ/kg·K}},\ v_5={sat['v5']:.7f}~\text{{m}}^3/\text{{kg}}")}
-{paso("Estado 6 -- Bomba 1", r"h_6=h_5+v_5\,(P_6-P_5),\qquad s_6=s_5", rf"h_6={h[5]:.2f}+{sat['v5']:.7f}\,(300-6)", rf"h_6={h[6]:.2f}~\text{{kJ/kg}},\quad T_6={T[6]:.2f}~^\circ\text{{C}}")}
-{paso("Estado 7 -- Salida del calentador abierto", r"P_7=0.3~\text{MPa},\quad x_7=0", r"h_7=h_f,\quad s_7=s_f,\quad v_7=1/\rho_f", rf"h_7={h[7]:.2f}~\text{{kJ/kg}},\ T_7={T[7]:.2f}~^\circ\text{{C}},\ v_7={sat['v7']:.7f}~\text{{m}}^3/\text{{kg}}")}
-{paso("Estado 8 -- Bomba 2", r"h_8=h_7+v_7\,(P_8-P_7),\qquad s_8=s_7", rf"h_8={h[7]:.2f}+{sat['v7']:.7f}\,(12\,000-300)", rf"h_8={h[8]:.2f}~\text{{kJ/kg}},\quad T_8={T[8]:.2f}~^\circ\text{{C}}")}
-{paso("Estado 9 -- Entrada al generador de vapor", r"P_9=12~\text{MPa},\quad T_9=210~^\circ\text{C}<T_{sat}\Rightarrow\text{líquido comprimido}", r"\text{lectura directa de la tabla de líquido comprimido}", rf"h_9={h[9]:.2f}~\text{{kJ/kg}},\quad s_9={s[9]:.4f}~\text{{kJ/kg·K}}")}
-{paso("Estado 10 -- Dren del calentador cerrado", r"P_{10}=2~\text{MPa},\quad x_{10}=0", r"h_{10}=h_f,\quad s_{10}=s_f", rf"h_{{10}}={h[10]:.2f}~\text{{kJ/kg}},\quad T_{{10}}={T[10]:.2f}~^\circ\text{{C}}")}
-{paso("Estado 11 -- Purgador", r"h_{11}=h_{10},\qquad x_{11}=\frac{h_{11}-h_f}{h_{fg}}\Big|_{0.3~\text{MPa}}", rf"x_{{11}}=\frac{{{h[11]:.2f}-{so['h_f']:.2f}}}{{{so['h_fg']:.1f}}}", rf"h_{{11}}={h[11]:.2f}~\text{{kJ/kg}},\quad x_{{11}}={S[11]['x']:.4f}")}
+{paso("Estado 5 -- Salida del condensador", r"P_5=0.06~\text{bar},\quad x_5=0", r"h_5=h_f,\quad s_5=s_f,\quad v_5=1/\rho_f", rf"h_5={h[5]:.2f}~\text{{kJ/kg}},\ s_5={s[5]:.4f}~\text{{kJ/kg·K}},\ v_5={sat['v5']:.7f}~\text{{m}}^3/\text{{kg}}")}
+{paso("Estado 6 -- Bomba 1", r"h_6=h_5+v_5\,(P_6-P_5)\cdot 100,\qquad s_6=s_5", rf"h_6={h[5]:.2f}+{sat['v5']:.7f}\,(3-0.06)\times 100", rf"h_6={h[6]:.2f}~\text{{kJ/kg}},\quad T_6={T[6]:.2f}~^\circ\text{{C}}")}
+{paso("Estado 7 -- Salida del calentador abierto", r"P_7=3~\text{bar},\quad x_7=0", r"h_7=h_f,\quad s_7=s_f,\quad v_7=1/\rho_f", rf"h_7={h[7]:.2f}~\text{{kJ/kg}},\ T_7={T[7]:.2f}~^\circ\text{{C}},\ v_7={sat['v7']:.7f}~\text{{m}}^3/\text{{kg}}")}
+{paso("Estado 8 -- Bomba 2", r"h_8=h_7+v_7\,(P_8-P_7)\cdot 100,\qquad s_8=s_7", rf"h_8={h[7]:.2f}+{sat['v7']:.7f}\,(120-3)\times 100", rf"h_8={h[8]:.2f}~\text{{kJ/kg}},\quad T_8={T[8]:.2f}~^\circ\text{{C}}")}
+{paso("Estado 9 -- Entrada al generador de vapor", r"P_9=120~\text{bar},\quad T_9=210~^\circ\text{C}<T_{sat}\Rightarrow\text{líquido comprimido}", r"\text{lectura directa de la tabla de líquido comprimido}", rf"h_9={h[9]:.2f}~\text{{kJ/kg}},\quad s_9={s[9]:.4f}~\text{{kJ/kg·K}}")}
+{paso("Estado 10 -- Dren del calentador cerrado", r"P_{10}=20~\text{bar},\quad x_{10}=0", r"h_{10}=h_f,\quad s_{10}=s_f", rf"h_{{10}}={h[10]:.2f}~\text{{kJ/kg}},\quad T_{{10}}={T[10]:.2f}~^\circ\text{{C}}")}
+{paso("Estado 11 -- Purgador", r"h_{11}=h_{10},\qquad x_{11}=\frac{h_{11}-h_f}{h_{fg}}\Big|_{3~\text{bar}}", rf"x_{{11}}=\frac{{{h[11]:.2f}-{so['h_f']:.2f}}}{{{so['h_fg']:.1f}}}", rf"h_{{11}}={h[11]:.2f}~\text{{kJ/kg}},\quad x_{{11}}={S[11]['x']:.4f}")}
 
 \subsection*{{Interpolaciones lineales}}
 \[
@@ -287,8 +287,8 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 {paso("Potencia neta", r"\dot W_{neto}=\dot m_1\,w_{neto}", rf"\dot W_{{neto}}=150~\text{{kg/s}}\times{r['wnet']:.2f}~\text{{kJ/kg}}", rf"\dot W_{{neto}}={r['W_net_MW']*1000:.0f}~\text{{kW}}={r['W_net_MW']:.2f}~\text{{MW}}")}
 
 \section*{{4. Flujo de vapor a cada calentador}}
-{paso("Calentador cerrado (extracción a 2 MPa)", r"\dot m_2=y_2\,\dot m_1", rf"\dot m_2={y2:.5f}\,(150)", rf"\dot m_2={r['m2']:.2f}~\text{{kg/s}}")}
-{paso("Calentador abierto (extracción a 0.3 MPa)", r"\dot m_3=y_3\,\dot m_1", rf"\dot m_3={y3:.5f}\,(150)", rf"\dot m_3={r['m3']:.2f}~\text{{kg/s}}")}
+{paso("Calentador cerrado (extracción a 20 bar)", r"\dot m_2=y_2\,\dot m_1", rf"\dot m_2={y2:.5f}\,(150)", rf"\dot m_2={r['m2']:.2f}~\text{{kg/s}}")}
+{paso("Calentador abierto (extracción a 3 bar)", r"\dot m_3=y_3\,\dot m_1", rf"\dot m_3={y3:.5f}\,(150)", rf"\dot m_3={r['m3']:.2f}~\text{{kg/s}}")}
 
 \section*{{5. Eficiencia térmica}}
 {paso("Calor suministrado", r"q_{in}=h_1-h_9", rf"q_{{in}}={h[1]:.2f}-{h[9]:.2f}", rf"q_{{in}}={r['qin']:.2f}~\text{{kJ/kg}}\quad(\dot Q_{{in}}={r['Q_in_MW']:.2f}~\text{{MW}})")}
@@ -304,8 +304,8 @@ E & $P$ & $T$ ($^\circ$C) & $s$ (kJ/kg$\cdot$K)\\ \midrule
 1. Tabla de estados & ver sección 1\\
 2. Diagrama $T$--$s$ & ver sección 2\\
 3. Potencia neta & $\mathbf{{\dot W_{{neto}}={r['W_net_MW']:.2f}~MW}}$\\
-4. Vapor al calentador cerrado (2 MPa) & $\mathbf{{\dot m_2={r['m2']:.2f}~kg/s}}$\\
-\phantom{{4.}} Vapor al calentador abierto (0.3 MPa) & $\mathbf{{\dot m_3={r['m3']:.2f}~kg/s}}$\\
+4. Vapor al calentador cerrado (20 bar) & $\mathbf{{\dot m_2={r['m2']:.2f}~kg/s}}$\\
+\phantom{{4.}} Vapor al calentador abierto (3 bar) & $\mathbf{{\dot m_3={r['m3']:.2f}~kg/s}}$\\
 5. Eficiencia térmica del ciclo & $\mathbf{{\eta={r['eta']*100:.2f}\,\pct}}$\\
 \phantom{{5.}} Referencia de Carnot (mismas $T$ extremas) & $\eta_C={carnot*100:.2f}\,\pct$\\
 \end{{tabular}}
